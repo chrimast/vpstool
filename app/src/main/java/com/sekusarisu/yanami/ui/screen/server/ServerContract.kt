@@ -1,12 +1,11 @@
 package com.sekusarisu.yanami.ui.screen.server
 
-import com.sekusarisu.yanami.domain.model.AuthType
 import com.sekusarisu.yanami.domain.model.ServerInstance
 import com.sekusarisu.yanami.mvi.UiEffect
 import com.sekusarisu.yanami.mvi.UiEvent
 import com.sekusarisu.yanami.mvi.UiState
 
-/** 服务端实例管理 — MVI 契约 */
+/** 服务端实例管理 — MVI 契约（CF-Monitor 公开面板） */
 object ServerContract {
 
     // ─── 实例列表 State ───
@@ -19,16 +18,11 @@ object ServerContract {
     data class AddState(
             val name: String = "",
             val baseUrl: String = "https://",
-            val username: String = "",
-            val password: String = "",
-            val twoFaCode: String = "",
-            val show2faField: Boolean = false,
             val isTesting: Boolean = false,
             val isSaving: Boolean = false,
             val testResult: String? = null,
             val testError: String? = null,
-            val authType: AuthType = AuthType.PASSWORD,
-            val apiKey: String = ""
+            val isLoading: Boolean = false
     ) : UiState
 
     // ─── 事件 ───
@@ -40,11 +34,6 @@ object ServerContract {
         // 添加实例事件
         data class UpdateName(val name: String) : Event
         data class UpdateBaseUrl(val url: String) : Event
-        data class UpdateUsername(val username: String) : Event
-        data class UpdatePassword(val password: String) : Event
-        data class UpdateTwoFaCode(val code: String) : Event
-        data class UpdateAuthType(val authType: AuthType) : Event
-        data class UpdateApiKey(val apiKey: String) : Event
         data object TestConnection : Event
         data object SaveServer : Event
     }
@@ -54,8 +43,7 @@ object ServerContract {
         data class ShowToast(val message: String) : Effect
         data object NavigateToAddServer : Effect
         data object NavigateBack : Effect
-        data object ServerSaved : Effect
         data object ServerUpdated : Effect
-        data object NavigateToNodeList : Effect
+        data class OpenPublicMonitor(val id: Long, val name: String, val baseUrl: String) : Effect
     }
 }

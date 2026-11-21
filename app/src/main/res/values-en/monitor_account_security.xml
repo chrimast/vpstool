@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="monitor_account_title">Account security</string>
+    <string name="monitor_account_username_status">Administrator: %1$s</string>
+    <string name="monitor_account_password_set">Administrator password is configured.</string>
+    <string name="monitor_account_password_unset">Set an administrator password before changing other security settings. Confirm with your current sign-in secret.</string>
+    <string name="monitor_account_dashboard_public">Dashboard visibility: Public</string>
+    <string name="monitor_account_dashboard_private">Dashboard visibility: Private</string>
+    <string name="monitor_account_turnstile_off">Turnstile: Off</string>
+    <string name="monitor_account_turnstile_login">Turnstile: Required at sign-in</string>
+    <string name="monitor_account_turnstile_global">Turnstile: Required at sign-in and on protected APIs</string>
+    <string name="monitor_account_turnstile_read_only">These settings are read-only here because native reauthentication cannot complete Turnstile.</string>
+    <string name="monitor_account_turnstile_failed">Turnstile reauthentication did not complete. Enter your current password to try again. If this persists, check that the panel serves the verification page and its HTTPS hostname is authorized for Turnstile.</string>
+    <string name="monitor_account_edit_credentials">Change credentials</string>
+    <string name="monitor_account_credentials_note">You will sign in again after saving. Leave both new password fields empty to keep the configured password. Existing sessions stay valid until they expire or you revoke them.</string>
+    <string name="monitor_account_make_private">Make dashboard private</string>
+    <string name="monitor_account_private_note">Public monitoring clients will lose access to node data. The app keeps your current management session.</string>
+    <string name="monitor_account_revoke_sessions">Revoke all sessions</string>
+    <string name="monitor_account_sessions_note">This replaces the JWT signing key, invalidates existing admin tokens, and signs you out. Your username and password stay the same.</string>
+    <string name="monitor_account_new_username">Administrator username</string>
+    <string name="monitor_account_current_password">Current password or deployment sign-in secret</string>
+    <string name="monitor_account_new_password">New password</string>
+    <string name="monitor_account_confirm_password">Confirm new password</string>
+    <string name="monitor_account_password_mismatch">New passwords do not match.</string>
+    <string name="monitor_account_private_saved">The dashboard is now private.</string>
+    <string name="monitor_account_sessions_saved">Signing key replaced. Sign in again.</string>
+    <string name="monitor_account_credentials_saved">Credentials updated. Sign in with your current credentials.</string>
+    <string name="monitor_account_change_unconfirmed">The app could not confirm the change. You were signed out. Sign in and check the settings before retrying.</string>
+    <string name="monitor_account_stale">Account settings changed. Reload before trying again.</string>
+</resources>

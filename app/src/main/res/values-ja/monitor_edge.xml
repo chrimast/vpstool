@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="monitor_edge_challenge">Cloudflare のチャレンジにより API リクエストがブロックされました。Android クライアントのアクセス設定を管理者に確認してください。</string>
+</resources>

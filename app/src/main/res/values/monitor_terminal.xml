@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="monitor_terminal_title">终端</string>
+    <string name="monitor_terminal_confirm">连接 %1$s</string>
+    <string name="monitor_terminal_intro">终端以探针用户的权限运行。请确认这是你要操作的节点。</string>
+    <string name="monitor_terminal_connect">连接</string>
+    <string name="monitor_terminal_disconnect">断开</string>
+    <string name="monitor_terminal_close">关闭</string>
+    <string name="monitor_terminal_waiting">等待节点探针连接…</string>
+    <string name="monitor_terminal_opening">正在打开终端…</string>
+    <string name="monitor_terminal_ready">终端已连接</string>
+    <string name="monitor_terminal_ended">终端已断开</string>
+    <string name="monitor_terminal_failed">终端连接失败，请检查登录状态、节点探针及面板配置</string>
+    <string name="monitor_terminal_expired">登录已过期，请重新登录</string>
+    <string name="monitor_terminal_cleanup_failed">未能关闭该节点的终端。请重新登录，在该节点的编辑页选择「关闭节点终端」。</string>
+    <string name="monitor_terminal_input">终端输入</string>
+    <string name="monitor_terminal_send">发送</string>
+    <string name="monitor_terminal_enter">回车</string>
+    <string name="monitor_terminal_tab">Tab</string>
+    <string name="monitor_terminal_ctrl_c">Ctrl+C</string>
+    <string name="monitor_terminal_up">↑</string>
+    <string name="monitor_terminal_down">↓</string>
+    <string name="monitor_terminal_disable">关闭节点终端</string>
+    <string name="monitor_terminal_disabled">已关闭该节点终端。</string>
+</resources>

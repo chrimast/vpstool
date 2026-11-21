@@ -49,8 +49,9 @@ android {
         abi {
             isEnable = true
             reset()
-            include("armeabi-v7a", "arm64-v8a")
-            isUniversalApk = true
+            val arm64Only = providers.gradleProperty("arm64Only").orNull == "true"
+            if (arm64Only) include("arm64-v8a") else include("armeabi-v7a", "arm64-v8a")
+            isUniversalApk = !arm64Only
         }
     }
     buildFeatures { compose = true; buildConfig = true }
@@ -112,7 +113,7 @@ dependencies {
     // Vico Charts
     implementation(libs.vico.compose.m3)
 
-    // SSH Terminal (termux terminal-view via JitPack)
+    // Native CF-Monitor terminal rendering (no local shell).
     implementation("com.github.Termux.Termux-app:terminal-view:v0.119.0-beta.3")
 
     // Security
@@ -121,15 +122,6 @@ dependencies {
 
     // DataStore Preferences
     implementation(libs.datastore.preferences)
-
-    // Glance AppWidget
-    implementation(libs.glance.appwidget)
-    implementation(libs.glance.material3)
-    debugImplementation("androidx.glance:glance-preview:1.1.1")
-    debugImplementation("androidx.glance:glance-appwidget-preview:1.1.1")
-
-    // WorkManager
-    implementation(libs.work.runtime.ktx)
 
     // Testing
     testImplementation(libs.junit)

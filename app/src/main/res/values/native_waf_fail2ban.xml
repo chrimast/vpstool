@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="native_waf_fail2ban">Fail2Ban</string>
+    <string name="native_waf_filters">过滤器目录</string>
+    <string name="native_waf_main_active">主 Jail 正在运行</string>
+    <string name="native_waf_main_unavailable">无法获取主 Jail 状态，或主 Jail 尚未加载</string>
+    <string name="native_waf_missing_filters">缺少过滤器：%1$s</string>
+    <string name="native_waf_jail_filter">过滤器：%1$s</string>
+    <string name="native_waf_jail_status">运行状态</string>
+    <string name="native_waf_jail_active">Jail 正在运行</string>
+    <string name="native_waf_jail_unavailable">无法获取状态，或 Jail 尚未加载</string>
+    <string name="native_waf_banned_counts">当前封禁：%1$d · 累计封禁：%2$d</string>
+    <string name="native_waf_no_filters">没有匹配的过滤器。</string>
+    <string name="native_waf_filter_panel">面板管理的过滤器</string>
+    <string name="native_waf_filter_system">系统过滤器</string>
+    <string name="native_waf_filter_used_by">使用此过滤器的 Jail：%1$s</string>
+    <string name="native_waf_jail_enabled">在配置中启用 Jail</string>
+    <string name="native_waf_max_retry">最大重试次数</string>
+    <string name="native_waf_find_time">检测窗口（秒）</string>
+    <string name="native_waf_ban_time">封禁时长（秒）</string>
+    <string name="native_waf_policy_values">重试：%1$d 次 · 窗口：%2$d 秒 · 封禁：%3$d 秒</string>
+    <string name="native_waf_config_enabled">配置已启用</string>
+    <string name="native_waf_config_disabled">配置已停用</string>
+    <string name="native_waf_review">检查更改</string>
+    <string name="native_waf_apply_title">应用 %1$s 的配置？</string>
+    <string name="native_waf_apply">应用配置</string>
+    <string name="native_waf_apply_note">Agent 将验证并保存受管配置文件。此操作不会重启或重载 Fail2Ban。</string>
+    <string name="native_waf_policy_saved">已保存并确认配置。</string>
+</resources>

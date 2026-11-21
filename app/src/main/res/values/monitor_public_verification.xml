@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <string name="public_monitor_verification_incomplete">Turnstile 验证未完成。请刷新以重试。</string>
+    <string name="public_monitor_verify_after_saving">此面板需要 Turnstile 验证。请保存后打开监控面板并完成验证。</string>
+</resources>

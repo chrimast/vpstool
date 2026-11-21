@@ -9,23 +9,23 @@ English | [简体中文](README_zh.md)
     <img alt="banner" src="assets/banner.png">
 </p>
 
-**Yanami** is an Android client for the [Komari](https://github.com/komari-monitor/komari) server monitoring tool, built with the Material Design 3 design language.
+**Yanami** is an Android client for public [CF-Monitor](https://github.com/chrimast/CF-Monitor) status dashboards, built with the Material Design 3 design language.
 
-> A Material Design 3 Android client for the Komari server monitoring tool.
+> A Material Design 3 Android client for CF-Monitor public server-monitoring panels.
 
 ---
 
 ## Features
 
-- **Multi-Instance Management** — Add, edit, and switch between multiple Komari server instances.
-- **Three Authentication Modes** — Support password, API Key, and guest mode authentication.
-- **Real-Time Node List** — WebSocket real-time push for node status (CPU / RAM / Disk / Network IO).
-- **Node Detail Dashboard** — Load history line charts, Ping latency trends, basic server information.
-- **SSH Terminal** — Full-featured ANSI/VT100 terminal based on termux terminal-view + WebSocket, supporting special key toolbars and font size adjustment.
-- **Home Screen Widget** — Glance widget for node overview, refresh, and update interval configuration.
-- **Tablet Landscape Layout** — Adaptive large-screen layout with NavigationRail, multi-column lists, and split detail panels.
+- **Multi-Instance Management** — Add, edit, and switch between multiple saved CF-Monitor panel URLs.
+- **Save a public CF-Monitor panel** — In **Add server**, enter a name and the HTTPS panel URL, then save. Open it again from Server Management; no credentials are needed for the public view.
+- **Native administration** — Open Manage from a saved panel card or the public monitor. Sign in over HTTPS to create, edit, reorder and delete servers, select multiple servers for deletion, or copy a Linux or Docker agent installation command. The session is memory-only.
+- **Native admin tools** — The admin screen provides site settings, batch node editing, JSON import/export, database maintenance, themes, DNSHub, WAF, and an interactive terminal. Native sign-in supports Turnstile on CF-Monitor panels that serve `/verify/turnstile` on an HTTPS hostname authorized for their widget. Cloudflare edge Managed Challenges still block native API requests.
+- **Public Node List** — Manually refreshed server list with online/offline status and CPU/RAM/Disk metrics.
+- **History Charts** — CPU / RAM / Disk history line charts per node.
+- **Tablet Landscape Layout** — Adaptive large-screen layout with NavigationRail and split panels.
 - **Multi-Language Support** — Chinese (Default), English, Japanese.
-- **Theme System** — Material You dynamic colors (Android 12+) + 6 preset color palettes, supporting dark/light mode and system-following mode.
+- **Theme System** — Material You dynamic colors (Android 12+) + preset color palettes, supporting dark/light mode and system-following mode.
 
 ## Screenshots
 
@@ -45,38 +45,10 @@ English | [简体中文](README_zh.md)
     <img alt="nodelist" src="assets/nodelist.png" width="360"> <img alt="nodedetail1" src="assets/nodedetail1.png" width="360">
 </p>
 
-### Day/Light Mode (Tablet)
-
-<p style="text-align: center;">
-    <img alt="nodelisttablet" src="assets/nodelisttablet.png" width="720">
-</p>
-
-<p style="text-align: center;">
-    <img alt="nodedetail1tablet" src="assets/nodedetail1tablet.png" width="720">
-</p>
-
 ### Night/Dark Mode
 
 <p style="text-align: center;">
     <img alt="nodelistdark" src="assets/nodelistdark.png" width="360"> <img alt="nodedetaildark" src="assets/nodedetaildark.png" width="360">
-</p>
-
-### Latency Monitoring/SSH Terminal
-
-<p style="text-align: center;">
-    <img alt="nodedetail2" src="assets/nodedetail2.png" width="360"> <img alt="nodeterminal" src="assets/nodeterminal.png" width="360">
-</p>
-
-### Snippets
-
-<p style="text-align: center;">
-    <img alt="snippetslist" src="assets/snippetslist.png" width="360"> <img alt="addsnippet" src="assets/addsnippet.png" width="360">
-</p>
-
-### Widget
-
-<p style="text-align: center;">
-    <img alt="widget" src="assets/widget.png" width="360"> <img alt="widgetdark" src="assets/widgetdark.png" width="360">
 </p>
 
 </details>
@@ -86,7 +58,7 @@ English | [简体中文](README_zh.md)
 | Item | Requirement |
 |---|---|
 | Android | 9.0 (API 28) and above |
-| Server | Komari 1.1.7 or above |
+| Server | A public CF-Monitor dashboard |
 
 ## Build
 

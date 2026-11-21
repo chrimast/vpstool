@@ -6,23 +6,23 @@
     <img alt="banner" src="assets/banner.png">
 </p>
 
-**Yanami** 是 [Komari](https://github.com/komari-monitor/komari) 服务器监控工具的 Android 客户端，采用 Material Design 3 设计语言构建。
+**Yanami** 是 CF-Monitor 公开监控面板的 Android 客户端，采用 Material Design 3 设计语言构建。
 
-> A Material Design 3 Android client for the Komari server monitoring tool.
+> A Material Design 3 Android client for CF-Monitor public server-monitoring panels.
 
 ---
 
 ## 功能特性
 
-- **多实例管理** — 添加、编辑、切换多个 Komari 服务端实例
-- **三种认证模式** — 支持密码、API Key 和游客模式认证
-- **实时节点列表** — WebSocket 实时推送节点状态（CPU / RAM / 磁盘 / 网络 IO）
-- **节点详情看板** — 负载历史折线图、Ping 延迟趋势、服务器基础信息
-- **SSH 终端** — 基于 Terminal-view + WebSocket 的全功能 ANSI/VT100 终端，支持特殊按键工具栏与字号调整
-- **桌面小部件** — 基于 Glance 的节点总览桌面小部件，支持刷新和更新间隔配置
-- **平板横屏适配** — 提供 NavigationRail、大屏多列列表和详情双栏布局
+- **多实例管理** — 添加、编辑、切换多个已保存的 CF-Monitor 面板地址
+- **保存公开 CF-Monitor 面板** — 在「添加服务端」中填写名称及面板的 HTTPS 地址后保存。之后可从服务端管理直接打开，公开视图不需要凭据。
+- **原生管理** — 从已保存的面板卡片或公开监控页进入管理。通过 HTTPS 登录后，可新增、编辑、排序、单独或批量删除服务器，也可复制 Linux 或 Docker 探针安装命令。原生会话仅保存在内存中。
+- **原生后台工具** — 管理页提供站点设置、节点批量编辑、JSON 导入导出、数据库维护、主题、DNSHub、WAF 和交互终端。若面板在 Turnstile 已授权的 HTTPS 域名上提供 `/verify/turnstile`，原生登录可显示官方验证组件。Cloudflare 边缘托管质询仍会阻止原生 API 请求。
+- **公开节点列表** — 手动刷新的服务器列表，含在线/离线状态与 CPU / RAM / 磁盘指标
+- **历史图表** — 每个节点的 CPU / RAM / 磁盘历史折线图
+- **平板横屏适配** — 提供 NavigationRail 和详情双栏布局
 - **多语言** — 中文（默认）、English、日本語
-- **主题系统** — Material You 动态取色（Android 12+）+ 6 种预设配色，支持深色/浅色/跟随系统
+- **主题系统** — Material You 动态取色（Android 12+）+ 预设配色，支持深色/浅色/跟随系统
 
 ## 截图
 
@@ -42,38 +42,10 @@
     <img alt="nodelist" src="assets/nodelist.png" width="360"> <img alt="nodedetail1" src="assets/nodedetail1.png" width="360">
 </p>
 
-### 日间/浅色模式（平板）
-
-<p style="text-align: center;">
-    <img alt="nodelisttablet" src="assets/nodelisttablet.png" width="720">
-</p>
-
-<p style="text-align: center;">
-    <img alt="nodedetail1tablet" src="assets/nodedetail1tablet.png" width="720">
-</p>
-
 ### 夜间/深色模式
 
 <p style="text-align: center;">
     <img alt="nodelistdark" src="assets/nodelistdark.png" width="360"> <img alt="nodedetaildark" src="assets/nodedetaildark.png" width="360">
-</p>
-
-### 延迟监测/SSH终端
-
-<p style="text-align: center;">
-    <img alt="nodedetail2" src="assets/nodedetail2.png" width="360"> <img alt="nodeterminal" src="assets/nodeterminal.png" width="360">
-</p>
-
-### 代码片段/Snippets
-
-<p style="text-align: center;">
-    <img alt="snippetslist" src="assets/snippetslist.png" width="360"> <img alt="addsnippet" src="assets/addsnippet.png" width="360">
-</p>
-
-### 桌面小部件
-
-<p style="text-align: center;">
-    <img alt="widget" src="assets/widget.png" width="360"> <img alt="widgetdark" src="assets/widgetdark.png" width="360">
 </p>
 
 </details>
@@ -83,7 +55,7 @@
 | 项目 | 要求 |
 |---|---|
 | Android | 9.0（API 28）及以上 |
-| 服务端 | Komari 1.1.7 及以上 |
+| 服务端 | 公开的 CF-Monitor 面板 |
 
 ## 构建
 

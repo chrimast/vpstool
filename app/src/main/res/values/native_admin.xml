@@ -1,0 +1,32 @@
+<resources>
+    <string name="native_admin_region">地区覆盖</string>
+    <string name="native_admin_interface">网卡接口（逗号分隔）</string>
+    <string name="native_admin_tags">标签（逗号分隔）</string>
+    <string name="native_admin_note">备注</string>
+    <string name="native_admin_mute_offline">关闭离线通知</string>
+    <string name="native_admin_agent_settings">探针设置</string>
+    <string name="native_admin_collect">采集间隔（秒）</string>
+    <string name="native_admin_report">HTTP 上报间隔（秒）</string>
+    <string name="native_admin_wss_report">WSS 上报间隔（秒）</string>
+    <string name="native_admin_connection">连接模式</string>
+    <string name="native_admin_ping">延迟探测模式</string>
+    <string name="native_admin_reset_day">流量重置日（0 为不重置）</string>
+    <string name="native_admin_auto_update">自动更新探针</string>
+    <string name="native_admin_preserve">自动连接模式需要在面板中启用 WSS。</string>
+    <string name="native_admin_deploy">探针安装命令</string>
+    <string name="native_admin_invalid">请检查名称、备注、网卡接口及探针设置。</string>
+    <string name="native_admin_secret_warning">命令包含面板的探针上报密钥，请勿分享。</string>
+    <string name="native_admin_docker">使用 Docker 安装</string>
+    <string name="native_admin_deploy_hint">命令使用已保存的配置。请核对后在目标服务器上运行。</string>
+    <string name="native_admin_hide_command">隐藏命令</string>
+    <string name="native_admin_show_command">显示命令</string>
+    <string name="native_admin_copied">已复制到剪贴板</string>
+    <string name="native_admin_copy">复制命令</string>
+    <string name="native_admin_order">调整服务器顺序</string>
+    <string name="native_admin_select">选择服务器</string>
+    <string name="native_admin_delete_selected">删除已选服务器（%1$d）</string>
+    <string name="native_admin_confirm_batch">确定删除选中的 %1$d 台服务器？</string>
+    <string name="native_admin_up">上移</string>
+    <string name="native_admin_down">下移</string>
+    <string name="native_admin_web_fallback">网页控制台（验证及高级功能）</string>
+</resources>

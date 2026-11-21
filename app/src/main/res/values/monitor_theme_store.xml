@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="monitor_theme_store_title">主题商店</string>
+    <string name="monitor_theme_store_empty">没有可用主题</string>
+    <string name="monitor_theme_store_load_error">主题列表加载失败</string>
+    <string name="monitor_theme_store_save_error">修改失败，请检查登录状态和主题是否可用</string>
+    <string name="monitor_theme_store_applied">已应用主题</string>
+    <string name="monitor_theme_store_restored">已恢复默认主题</string>
+    <string name="monitor_theme_store_retry">重试</string>
+    <string name="monitor_theme_store_close">关闭</string>
+    <string name="monitor_theme_store_reset">恢复默认主题</string>
+    <string name="monitor_theme_store_apply">应用主题</string>
+    <string name="monitor_theme_store_confirm">确认</string>
+    <string name="monitor_theme_store_cancel">取消</string>
+    <string name="monitor_theme_store_apply_details">将面板主题切换为 %1$s（%2$s）。请确认信任此主题的来源。</string>
+    <string name="monitor_theme_store_reset_details">现用的自定义主题会被移除，恢复面板内置主题。</string>
+</resources>

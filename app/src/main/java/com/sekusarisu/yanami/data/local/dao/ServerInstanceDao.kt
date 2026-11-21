@@ -49,8 +49,4 @@ interface ServerInstanceDao {
     /** 将指定实例设为激活（先全部取消，再激活目标） */
     @Query("UPDATE server_instances SET is_active = 1 WHERE id = :id")
     suspend fun activateById(id: Long)
-
-    /** 更新缓存的 session_token */
-    @Query("UPDATE server_instances SET encrypted_session_token = :encryptedToken WHERE id = :id")
-    suspend fun updateSessionToken(id: Long, encryptedToken: String?)
 }

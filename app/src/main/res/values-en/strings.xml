@@ -3,6 +3,44 @@
 
     <!-- Common -->
     <string name="action_back">Back</string>
+    <string name="server_type_label">Server type</string>
+    <string name="server_type_cf_monitor">CF-Monitor (public)</string>
+    <string name="public_monitor_connected">Connected. Public monitor data is available.</string>
+    <string name="public_monitor_providers">Monitoring panels</string>
+    <string name="monitor_admin_manage">Manage clients</string>
+    <string name="monitor_admin_title">%1$s clients</string>
+    <string name="monitor_admin_sign_in">Sign in</string>
+    <string name="monitor_admin_sign_out">Sign out</string>
+    <string name="monitor_admin_session_only">Sign-in is not saved.</string>
+    <string name="monitor_admin_otp">Two-factor code (if enabled)</string>
+    <string name="monitor_admin_otp_required">Enter your password and two-factor code.</string>
+    <string name="monitor_admin_turnstile">Turnstile verification did not complete. Sign in again to retry. If the problem persists, check that the panel serves the verification page and its HTTPS hostname is authorized for Turnstile.</string>
+    <string name="monitor_turnstile_title">Turnstile verification</string>
+    <string name="monitor_turnstile_login_prompt">Complete verification to sign in.</string>
+    <string name="monitor_turnstile_public_prompt">Complete verification to view public monitoring and latency data.</string>
+    <string name="monitor_turnstile_global_prompt">Sign-in verification passed. Complete a second verification to access protected panel features.</string>
+    <string name="monitor_admin_html_challenge">The panel returned a web page instead of a management API response. Check the address and panel access rules.</string>
+    <string name="monitor_admin_initial_list_failed">Signed in, but the node list could not load. Retry or check API permissions.</string>
+    <string name="monitor_admin_browser_failed">Could not open a browser.</string>
+    <string name="monitor_admin_add">Add client</string>
+    <string name="monitor_admin_empty">No clients</string>
+    <string name="monitor_admin_name">Client name</string>
+    <string name="monitor_admin_group">Group</string>
+    <string name="monitor_admin_hidden">Hidden from public dashboard</string>
+    <string name="monitor_admin_confirm_delete">Delete %1$s from this panel? This cannot be undone.</string>
+    <string name="monitor_admin_bad_login">Sign-in rejected. Check your credentials and two-factor code if required.</string>
+    <string name="monitor_admin_expired">Session expired or access was revoked. Sign in again.</string>
+    <string name="monitor_admin_forbidden">The panel denied this operation. Check account permissions and panel access rules.</string>
+    <string name="monitor_admin_http_error">The request failed (HTTP %1$d).</string>
+    <string name="monitor_admin_failed">Could not verify the result. Check the panel before retrying a change.</string>
+    <string name="public_monitor_hint">Enter a public panel HTTPS address. Read-only, no login, and refreshes on demand.</string>
+    <string name="public_monitor_invalid_url">Enter an HTTPS address without credentials, a query, or a fragment.</string>
+    <string name="public_monitor_connect">Connect</string>
+    <string name="public_monitor_refresh">Refresh</string>
+    <string name="public_monitor_access_denied">Access denied. Use a public panel that does not require login or a browser challenge.</string>
+    <string name="public_monitor_login_page">The server returned a login page instead of monitor data. Sign in in a browser or check that you entered the public panel URL.</string>
+    <string name="public_monitor_load_failed">Could not load monitoring data. Check the address or refresh to retry.</string>
+    <string name="public_monitor_history">Load history · Last hour</string>
     <string name="action_cancel">Cancel</string>
     <string name="action_confirm">Confirm</string>
     <string name="action_delete">Delete</string>
@@ -39,7 +77,7 @@
 
     <!-- Add Server Form -->
     <string name="add_server_name_label">Server name</string>
-    <string name="add_server_name_hint">e.g. My Komari</string>
+    <string name="add_server_name_hint">e.g. My CF-Monitor</string>
     <string name="add_server_url_label">Server URL</string>
     <string name="add_server_url_hint">https://komari.example.com</string>
     <string name="add_server_username_label">Username</string>
@@ -263,10 +301,10 @@
     <string name="settings_export_config_desc">Export servers and snippets to a JSON file</string>
     <string name="settings_import_config">Import Config</string>
     <string name="settings_import_config_desc">Merge servers and snippets from a JSON file</string>
-    <string name="settings_export_success">Exported %1$d servers and %2$d snippets</string>
+    <string name="settings_export_success">Exported %1$d servers</string>
     <string name="settings_export_failed">Export failed: %1$s</string>
-    <string name="settings_import_success">Import complete: %1$d added / %2$d updated servers, %3$d added / %4$d updated snippets</string>
-    <string name="settings_import_skipped">Skipped %1$d invalid servers and %2$d invalid snippets</string>
+    <string name="settings_import_success">Import complete: %1$d added / %2$d updated servers</string>
+    <string name="settings_import_skipped">Skipped %1$d invalid servers</string>
     <string name="settings_import_failed">Import failed: %1$s</string>
     <string name="settings_backup_unknown_error">Unknown error</string>
     <string name="about_title">About</string>
@@ -365,4 +403,11 @@
     <string name="widget_interval_1h">1 hour</string>
     <string name="widget_interval_3h">3 hours</string>
     <string name="widget_confirm">Confirm</string>
+    <string name="monitor_admin_web_console">In-app web console</string>
+    <string name="monitor_admin_web_console_failed">Could not load the web console. Check the HTTPS address and retry.</string>
+    <string name="console_navigation_blocked">Navigation to an untrusted page was blocked.</string>
+    <string name="console_tls_failed">Certificate verification failed. Loading was stopped.</string>
+    <string name="console_transfer_failed">Could not complete the file transfer.</string>
+    <string name="console_update_webview">Update Android System WebView and retry the export.</string>
+    <string name="console_external_title">Open this external link in your browser?</string>
 </resources>

@@ -3,11 +3,12 @@ package com.sekusarisu.yanami.ui.screen.server
 import android.content.Context
 import cafe.adriel.voyager.core.model.screenModelScope
 import com.sekusarisu.yanami.R
-import com.sekusarisu.yanami.domain.model.AuthType
+import com.sekusarisu.yanami.data.remote.PublicMonitorApi
 import com.sekusarisu.yanami.domain.model.ServerInstance
-import com.sekusarisu.yanami.domain.repository.Requires2FAException
 import com.sekusarisu.yanami.domain.repository.ServerRepository
 import com.sekusarisu.yanami.mvi.MviViewModel
+import java.io.IOException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
@@ -42,11 +43,12 @@ class ServerListViewModel(private val repository: ServerRepository, private val 
     private fun activateServer(id: Long) {
         screenModelScope.launch {
             try {
+                val server = repository.getById(id) ?: return@launch
                 repository.setActive(id)
                 sendEffect(
                         ServerContract.Effect.ShowToast(context.getString(R.string.server_switched))
                 )
-                sendEffect(ServerContract.Effect.NavigateToNodeList)
+                sendEffect(ServerContract.Effect.OpenPublicMonitor(server.id, server.name, server.baseUrl))
             } catch (e: Exception) {
                 sendEffect(
                         ServerContract.Effect.ShowToast(
@@ -82,7 +84,7 @@ class AddServerViewModel(
         private val context: Context
 ) :
         MviViewModel<ServerContract.AddState, ServerContract.Event, ServerContract.Effect>(
-                ServerContract.AddState()
+                ServerContract.AddState(isLoading = editServerId != null)
         ) {
 
     private var editingServer: ServerInstance? = null
@@ -96,19 +98,9 @@ class AddServerViewModel(
     override fun onEvent(event: ServerContract.Event) {
         when (event) {
             is ServerContract.Event.UpdateName -> setState { copy(name = event.name) }
-            is ServerContract.Event.UpdateBaseUrl -> setState { copy(baseUrl = event.url) }
-            is ServerContract.Event.UpdateUsername -> setState { copy(username = event.username) }
-            is ServerContract.Event.UpdatePassword -> setState { copy(password = event.password) }
-            is ServerContract.Event.UpdateTwoFaCode -> setState { copy(twoFaCode = event.code) }
-            is ServerContract.Event.UpdateAuthType ->
-                    setState {
-                        copy(
-                                authType = event.authType,
-                                testResult = null,
-                                testError = null
-                        )
-                    }
-            is ServerContract.Event.UpdateApiKey -> setState { copy(apiKey = event.apiKey) }
+            is ServerContract.Event.UpdateBaseUrl -> setState {
+                copy(baseUrl = event.url, testResult = null, testError = null)
+            }
             is ServerContract.Event.TestConnection -> testConnection()
             is ServerContract.Event.SaveServer -> saveServer()
             else -> {
@@ -119,190 +111,74 @@ class AddServerViewModel(
 
     private fun testConnection() {
         val state = currentState
-
-        when (state.authType) {
-            AuthType.GUEST -> {
-                if (state.baseUrl.isBlank()) {
-                    sendEffect(
-                            ServerContract.Effect.ShowToast(
-                                    context.getString(R.string.add_server_fill_guest_url)
-                            )
-                    )
-                    return
-                }
-            }
-            AuthType.API_KEY -> {
-                if (state.baseUrl.isBlank() || state.apiKey.isBlank()) {
-                    sendEffect(
-                            ServerContract.Effect.ShowToast(
-                                    context.getString(R.string.add_server_fill_api_key)
-                            )
-                    )
-                    return
-                }
-            }
-            AuthType.PASSWORD -> {
-                if (state.baseUrl.isBlank() ||
-                                state.username.isBlank() ||
-                                state.password.isBlank()
-                ) {
-                    sendEffect(
-                            ServerContract.Effect.ShowToast(
-                                    context.getString(R.string.add_server_fill_required)
-                            )
-                    )
-                    return
-                }
-            }
+        if (state.isTesting || state.isSaving || state.isLoading) return
+        val base = PublicMonitorApi.parseBase(state.baseUrl)
+        if (base == null) {
+            setState { copy(testResult = null, testError = context.getString(R.string.public_monitor_invalid_url)) }
+            return
         }
-
         setState { copy(isTesting = true, testResult = null, testError = null) }
-
         screenModelScope.launch {
             try {
-                val version =
-                        when (state.authType) {
-                            AuthType.GUEST ->
-                                    repository.testConnectionAsGuest(state.baseUrl)
-                            AuthType.API_KEY ->
-                                    repository.testConnectionWithApiKey(
-                                            state.baseUrl,
-                                            state.apiKey
-                                    )
-                            AuthType.PASSWORD -> {
-                                val twoFaCode = state.twoFaCode.ifBlank { null }
-                                repository.testConnection(
-                                        state.baseUrl,
-                                        state.username,
-                                        state.password,
-                                        twoFaCode
-                                )
-                            }
-                        }
+                PublicMonitorApi().nodes(base)
                 setState {
-                    copy(
-                            isTesting = false,
-                            testResult =
-                                    context.getString(R.string.add_server_test_success, version),
-                            testError = null,
-                            show2faField = false
-                    )
+                    if (baseUrl == state.baseUrl) copy(testResult = context.getString(R.string.public_monitor_connected))
+                    else this
                 }
-            } catch (e: Requires2FAException) {
+            } catch (e: IOException) {
                 setState {
-                    copy(
-                            isTesting = false,
-                            testResult = null,
-                            testError = e.message,
-                            show2faField = true
-                    )
+                    if (baseUrl == state.baseUrl) copy(testError = context.getString(publicMonitorErrorMessage(e)))
+                    else this
                 }
-            } catch (e: Exception) {
-                setState {
-                    copy(
-                            isTesting = false,
-                            testResult = null,
-                            testError = context.getString(R.string.add_server_test_fail, e.message)
-                    )
-                }
+            } finally {
+                setState { copy(isTesting = false) }
             }
         }
     }
 
     private fun saveServer() {
         val state = currentState
-
-        when (state.authType) {
-            AuthType.GUEST -> {
-                if (state.name.isBlank() || state.baseUrl.isBlank()) {
-                    sendEffect(
-                            ServerContract.Effect.ShowToast(
-                                    context.getString(R.string.add_server_fill_all)
-                            )
+        if (state.isTesting || state.isSaving || state.isLoading) return
+        val base = PublicMonitorApi.parseBase(state.baseUrl)
+        if (base == null) {
+            setState { copy(testResult = null, testError = context.getString(R.string.public_monitor_invalid_url)) }
+            return
+        }
+        if (state.name.isBlank()) {
+            sendEffect(
+                    ServerContract.Effect.ShowToast(
+                            context.getString(R.string.add_server_fill_all)
                     )
-                    return
-                }
-            }
-            AuthType.API_KEY -> {
-                if (state.name.isBlank() || state.baseUrl.isBlank() || state.apiKey.isBlank()) {
-                    sendEffect(
-                            ServerContract.Effect.ShowToast(
-                                    context.getString(R.string.add_server_fill_all)
-                            )
-                    )
-                    return
-                }
-            }
-            AuthType.PASSWORD -> {
-                if (state.name.isBlank() ||
-                                state.baseUrl.isBlank() ||
-                                state.username.isBlank() ||
-                                state.password.isBlank()
-                ) {
-                    sendEffect(
-                            ServerContract.Effect.ShowToast(
-                                    context.getString(R.string.add_server_fill_all)
-                            )
-                    )
-                    return
-                }
-            }
+            )
+            return
         }
 
         setState { copy(isSaving = true) }
 
         screenModelScope.launch {
             try {
-                val normalizedInstance =
-                        ServerInstance(
-                                name = state.name.trim(),
-                                baseUrl = state.baseUrl.trim().trimEnd('/'),
-                                username = state.username.trim(),
-                                password = state.password,
-                                requires2fa = state.show2faField,
-                                authType = state.authType,
-                                apiKey = state.apiKey.ifBlank { null }
-                        )
+                val normalizedInstance = ServerInstance(
+                        name = state.name.trim(),
+                        baseUrl = base.toString()
+                )
 
                 if (editingServer != null) {
                     val original = editingServer!!
-                    val authChanged =
-                            original.baseUrl != normalizedInstance.baseUrl ||
-                                    original.username != normalizedInstance.username ||
-                                    original.password != normalizedInstance.password ||
-                                    original.authType != normalizedInstance.authType ||
-                                    original.apiKey != normalizedInstance.apiKey
-
-                    val updated =
-                            original.copy(
-                                    name = normalizedInstance.name,
-                                    baseUrl = normalizedInstance.baseUrl,
-                                    username = normalizedInstance.username,
-                                    password = normalizedInstance.password,
-                                    sessionToken = if (authChanged) null else original.sessionToken,
-                                    requires2fa = normalizedInstance.requires2fa,
-                                    authType = normalizedInstance.authType,
-                                    apiKey = normalizedInstance.apiKey
-                            )
+                    val updated = original.copy(
+                            name = normalizedInstance.name,
+                            baseUrl = normalizedInstance.baseUrl
+                    )
                     repository.update(updated)
                     setState { copy(isSaving = false) }
                     sendEffect(ServerContract.Effect.ServerUpdated)
                 } else {
                     val id = repository.add(normalizedInstance)
                     repository.setActive(id)
-
-                    // 尝试登录获取 session_token 并持久化（API_KEY 模式下设置 session）
-                    try {
-                        val savedInstance = normalizedInstance.copy(id = id)
-                        val twoFaCode = state.twoFaCode.ifBlank { null }
-                        repository.login(savedInstance, twoFaCode)
-                    } catch (e: Exception) {
-                        android.util.Log.w("AddServerVM", "Initial login failed: ${e.message}")
-                    }
-
                     setState { copy(isSaving = false) }
-                    sendEffect(ServerContract.Effect.ServerSaved)
+                    sendEffect(ServerContract.Effect.OpenPublicMonitor(id, normalizedInstance.name, normalizedInstance.baseUrl))
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 setState { copy(isSaving = false) }
                 sendEffect(
@@ -316,17 +192,17 @@ class AddServerViewModel(
 
     private fun loadEditingServer(id: Long) {
         screenModelScope.launch {
-            val server = repository.getById(id) ?: return@launch
+            val server = repository.getById(id)
+            if (server == null) {
+                sendEffect(ServerContract.Effect.NavigateBack)
+                return@launch
+            }
             editingServer = server
             setState {
                 copy(
                         name = server.name,
                         baseUrl = server.baseUrl,
-                        username = server.username,
-                        password = server.password,
-                        show2faField = server.requires2fa,
-                        authType = server.authType,
-                        apiKey = server.apiKey ?: ""
+                        isLoading = false
                 )
             }
         }

@@ -3,6 +3,44 @@
 
     <!-- 共通 -->
     <string name="action_back">戻る</string>
+    <string name="server_type_label">サーバーの種類</string>
+    <string name="server_type_cf_monitor">CF-Monitor（公開）</string>
+    <string name="public_monitor_connected">接続成功。公開監視データを取得できます。</string>
+    <string name="public_monitor_providers">監視パネル</string>
+    <string name="monitor_admin_manage">クライアント管理</string>
+    <string name="monitor_admin_title">%1$s のクライアント</string>
+    <string name="monitor_admin_sign_in">ログイン</string>
+    <string name="monitor_admin_sign_out">ログアウト</string>
+    <string name="monitor_admin_session_only">ログイン状態は保存されません。</string>
+    <string name="monitor_admin_otp">二要素認証コード（有効な場合）</string>
+    <string name="monitor_admin_otp_required">パスワードと二要素認証コードを入力してください。</string>
+    <string name="monitor_admin_turnstile">Turnstile 認証を完了できませんでした。再度ログインしてください。問題が続く場合は、パネルの認証ページと Turnstile に登録した HTTPS ホスト名をご確認ください。</string>
+    <string name="monitor_turnstile_title">Turnstile 認証</string>
+    <string name="monitor_turnstile_login_prompt">ログインするには認証を完了してください。</string>
+    <string name="monitor_turnstile_public_prompt">公開モニターと遅延データを表示するには認証を完了してください。</string>
+    <string name="monitor_turnstile_global_prompt">ログイン認証に成功しました。保護された機能を利用するために、もう一度認証してください。</string>
+    <string name="monitor_admin_html_challenge">管理 API の代わりにウェブページが返されました。アドレスとアクセスルールを確認してください。</string>
+    <string name="monitor_admin_initial_list_failed">ログインしましたが、ノード一覧を読み込めませんでした。再試行するか、API の権限を確認してください。</string>
+    <string name="monitor_admin_browser_failed">ブラウザを開けませんでした。</string>
+    <string name="monitor_admin_add">クライアントを追加</string>
+    <string name="monitor_admin_empty">クライアントがありません</string>
+    <string name="monitor_admin_name">クライアント名</string>
+    <string name="monitor_admin_group">グループ</string>
+    <string name="monitor_admin_hidden">公開画面で非表示</string>
+    <string name="monitor_admin_confirm_delete">このパネルから %1$s を削除しますか？この操作は元に戻せません。</string>
+    <string name="monitor_admin_bad_login">ログインできません。認証情報と、必要に応じて二要素認証コードを確認してください。</string>
+    <string name="monitor_admin_expired">セッションが期限切れか、アクセス権がありません。再ログインしてください。</string>
+    <string name="monitor_admin_forbidden">パネルがこの操作を拒否しました。アカウントの権限とアクセスルールを確認してください。</string>
+    <string name="monitor_admin_http_error">リクエストに失敗しました（HTTP %1$d）。</string>
+    <string name="monitor_admin_failed">結果を確認できませんでした。再試行する前にパネルを確認してください。</string>
+    <string name="public_monitor_hint">公開パネルの HTTPS アドレスを入力してください。閲覧専用、ログイン不要、手動更新です。</string>
+    <string name="public_monitor_invalid_url">認証情報、クエリ、フラグメントを含まない HTTPS アドレスを入力してください。</string>
+    <string name="public_monitor_connect">接続</string>
+    <string name="public_monitor_refresh">更新</string>
+    <string name="public_monitor_access_denied">アクセスできません。ログインやブラウザ認証が不要な公開パネルを使用してください。</string>
+    <string name="public_monitor_login_page">監視データではなくログインページが返されました。ブラウザでログインするか、公開パネルの URL を確認してください。</string>
+    <string name="public_monitor_load_failed">監視データを取得できませんでした。アドレスを確認するか、更新してください。</string>
+    <string name="public_monitor_history">過去1時間の負荷履歴</string>
     <string name="action_cancel">キャンセル</string>
     <string name="action_confirm">確認</string>
     <string name="action_delete">削除</string>
@@ -39,7 +77,7 @@
 
     <!-- サーバー追加フォーム -->
     <string name="add_server_name_label">サーバー名</string>
-    <string name="add_server_name_hint">例: マイ Komari</string>
+    <string name="add_server_name_hint">例：マイ CF-Monitor</string>
     <string name="add_server_url_label">サーバーアドレス</string>
     <string name="add_server_url_hint">https://komari.example.com</string>
     <string name="add_server_username_label">ユーザー名</string>
@@ -263,10 +301,10 @@
     <string name="settings_export_config_desc">サーバーと snippets を JSON ファイルへ書き出します</string>
     <string name="settings_import_config">設定をインポート</string>
     <string name="settings_import_config_desc">JSON ファイルからサーバーと snippets をマージして取り込みます</string>
-    <string name="settings_export_success">%1$d 個のサーバーと %2$d 個の snippets を書き出しました</string>
+    <string name="settings_export_success">%1$d 個のサーバーを書き出しました</string>
     <string name="settings_export_failed">エクスポート失敗: %1$s</string>
-    <string name="settings_import_success">インポート完了: サーバー %1$d 件追加 / %2$d 件更新、snippets %3$d 件追加 / %4$d 件更新</string>
-    <string name="settings_import_skipped">%1$d 件の無効なサーバーと %2$d 件の無効な snippets をスキップしました</string>
+    <string name="settings_import_success">インポート完了: サーバー %1$d 件追加 / %2$d 件更新</string>
+    <string name="settings_import_skipped">%1$d 件の無効なサーバーをスキップしました</string>
     <string name="settings_import_failed">インポート失敗: %1$s</string>
     <string name="settings_backup_unknown_error">不明なエラー</string>
     <string name="about_title">アプリについて</string>
@@ -365,4 +403,11 @@
     <string name="widget_interval_1h">1 時間</string>
     <string name="widget_interval_3h">3 時間</string>
     <string name="widget_confirm">確認</string>
+    <string name="monitor_admin_web_console">アプリ内ウェブ管理画面</string>
+    <string name="monitor_admin_web_console_failed">管理画面を読み込めません。HTTPS アドレスを確認して再試行してください。</string>
+    <string name="console_navigation_blocked">信頼されていないページへの移動をブロックしました。</string>
+    <string name="console_tls_failed">証明書の検証に失敗したため、読み込みを中止しました。</string>
+    <string name="console_transfer_failed">ファイル転送を完了できませんでした。</string>
+    <string name="console_update_webview">Android System WebView を更新して再試行してください。</string>
+    <string name="console_external_title">外部リンクをブラウザーで開きますか？</string>
 </resources>

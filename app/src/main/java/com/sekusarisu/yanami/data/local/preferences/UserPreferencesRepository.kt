@@ -6,14 +6,10 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
-import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
-import com.sekusarisu.yanami.domain.model.TerminalSnippet
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
-import kotlinx.serialization.encodeToString
-import kotlinx.serialization.json.Json
 
 /** DataStore 扩展属性 */
 private val Context.dataStore: DataStore<Preferences> by
@@ -33,17 +29,11 @@ class UserPreferencesRepository(private val context: Context) {
         private val THEME_COLOR_KEY = stringPreferencesKey("theme_color")
         private val DARK_MODE_KEY = stringPreferencesKey("dark_mode")
         private val LANGUAGE_KEY = stringPreferencesKey("language")
-        private val TERMINAL_FONT_SIZE_KEY = intPreferencesKey("terminal_font_size")
         private val FONT_SCALE_KEY = floatPreferencesKey("font_scale")
         private val AUTO_ENTER_NODELIST_KEY = booleanPreferencesKey("auto_enter_nodelist")
         private val CHART_ANIMATION_KEY = booleanPreferencesKey("chart_animation")
         private val BIOMETRIC_ENABLED_KEY = booleanPreferencesKey("biometric_enabled")
-        private val TERMINAL_SNIPPETS_KEY = stringPreferencesKey("terminal_snippets")
-        private val NODE_LIST_EXPANDED_KEY = booleanPreferencesKey("node_list_expanded")
-        const val DEFAULT_TERMINAL_FONT_SIZE = 20
     }
-
-    private val json = Json { ignoreUnknownKeys = true }
 
     /** 偏好数据流 */
     val preferencesFlow: Flow<UserPreferences> =
@@ -74,37 +64,6 @@ class UserPreferencesRepository(private val context: Context) {
         context.dataStore.edit { it[LANGUAGE_KEY] = key }
     }
 
-    /** 终端字号 Flow */
-    val terminalFontSize: Flow<Int> =
-            context.dataStore.data.map { prefs ->
-                prefs[TERMINAL_FONT_SIZE_KEY] ?: DEFAULT_TERMINAL_FONT_SIZE
-            }
-
-    /** 保存终端字号 */
-    suspend fun setTerminalFontSize(size: Int) {
-        context.dataStore.edit { it[TERMINAL_FONT_SIZE_KEY] = size }
-    }
-
-    /** 终端 snippets Flow */
-    val terminalSnippets: Flow<List<TerminalSnippet>> =
-            context.dataStore.data.map { prefs ->
-                prefs[TERMINAL_SNIPPETS_KEY]?.let(::decodeSnippets).orEmpty()
-            }
-
-    /** 保存终端 snippets */
-    suspend fun setTerminalSnippets(snippets: List<TerminalSnippet>) {
-        context.dataStore.edit { prefs ->
-            prefs[TERMINAL_SNIPPETS_KEY] = json.encodeToString(snippets)
-        }
-    }
-
-    val nodeListExpanded: Flow<Boolean> =
-            context.dataStore.data.map { prefs -> prefs[NODE_LIST_EXPANDED_KEY] ?: true }
-
-    suspend fun setNodeListExpanded(expanded: Boolean) {
-        context.dataStore.edit { it[NODE_LIST_EXPANDED_KEY] = expanded }
-    }
-
     /** 设置字体缩放比例 */
     suspend fun setFontScale(scale: Float) {
         context.dataStore.edit { it[FONT_SCALE_KEY] = scale }
@@ -124,9 +83,6 @@ class UserPreferencesRepository(private val context: Context) {
     suspend fun setBiometricEnabled(enabled: Boolean) {
         context.dataStore.edit { it[BIOMETRIC_ENABLED_KEY] = enabled }
     }
-
-    private fun decodeSnippets(raw: String): List<TerminalSnippet> =
-            runCatching { json.decodeFromString<List<TerminalSnippet>>(raw) }.getOrDefault(emptyList())
 }
 
 /** 用户偏好数据类 */
