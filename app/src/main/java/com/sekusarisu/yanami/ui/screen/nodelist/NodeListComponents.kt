@@ -75,11 +75,12 @@ internal fun OverviewCard(
         onlineCount: Int,
         offlineCount: Int,
         totalCount: Int,
-        totalNetIn: Long,
-        totalNetOut: Long,
-        totalTrafficUp: Long,
-        totalTrafficDown: Long,
+        totalNetIn: Long = 0L,
+        totalNetOut: Long = 0L,
+        totalTrafficUp: Long = 0L,
+        totalTrafficDown: Long = 0L,
         statusFilter: NodeListContract.StatusFilter = NodeListContract.StatusFilter.ALL,
+        showNetworkMetrics: Boolean = true,
         onStatusFilterSelected: (NodeListContract.StatusFilter) -> Unit = {}
 ) {
     val adaptiveInfo = rememberAdaptiveLayoutInfo()
@@ -119,18 +120,20 @@ internal fun OverviewCard(
                         onClick = soundClick { onStatusFilterSelected(NodeListContract.StatusFilter.OFFLINE) },
                         modifier = Modifier.weight(1f)
                 )
-                OverviewMetricItem(
-                        label = stringResource(R.string.node_net_speed),
-                        primaryText = "↑ ${formatSpeed(totalNetOut)}",
-                        secondaryText = "↓ ${formatSpeed(totalNetIn)}",
-                        modifier = Modifier.weight(1.35f)
-                )
-                OverviewMetricItem(
-                        label = stringResource(R.string.node_net_traffic),
-                        primaryText = "↑ ${formatBytes(totalTrafficUp)}",
-                        secondaryText = "↓ ${formatBytes(totalTrafficDown)}",
-                        modifier = Modifier.weight(1.55f)
-                )
+                if (showNetworkMetrics) {
+                    OverviewMetricItem(
+                            label = stringResource(R.string.node_net_speed),
+                            primaryText = "↑ ${formatSpeed(totalNetOut)}",
+                            secondaryText = "↓ ${formatSpeed(totalNetIn)}",
+                            modifier = Modifier.weight(1.35f)
+                    )
+                    OverviewMetricItem(
+                            label = stringResource(R.string.node_net_traffic),
+                            primaryText = "↑ ${formatBytes(totalTrafficUp)}",
+                            secondaryText = "↓ ${formatBytes(totalTrafficDown)}",
+                            modifier = Modifier.weight(1.55f)
+                    )
+                }
             }
         } else {
             Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
@@ -162,27 +165,29 @@ internal fun OverviewCard(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(8.dp))
-                HorizontalDivider(
-                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.15f)
-                )
-                Spacer(modifier = Modifier.height(8.dp))
+                if (showNetworkMetrics) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    HorizontalDivider(
+                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.15f)
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
 
-                Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceEvenly,
-                        verticalAlignment = Alignment.Top
-                ) {
-                    OverviewMetricItem(
-                            label = stringResource(R.string.node_net_speed),
-                            primaryText = "↑ ${formatSpeed(totalNetOut)}",
-                            secondaryText = "↓ ${formatSpeed(totalNetIn)}"
-                    )
-                    OverviewMetricItem(
-                            label = stringResource(R.string.node_net_traffic),
-                            primaryText = "↑ ${formatBytes(totalTrafficUp)}",
-                            secondaryText = "↓ ${formatBytes(totalTrafficDown)}"
-                    )
+                    Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceEvenly,
+                            verticalAlignment = Alignment.Top
+                    ) {
+                        OverviewMetricItem(
+                                label = stringResource(R.string.node_net_speed),
+                                primaryText = "↑ ${formatSpeed(totalNetOut)}",
+                                secondaryText = "↓ ${formatSpeed(totalNetIn)}"
+                        )
+                        OverviewMetricItem(
+                                label = stringResource(R.string.node_net_traffic),
+                                primaryText = "↑ ${formatBytes(totalTrafficUp)}",
+                                secondaryText = "↓ ${formatBytes(totalTrafficDown)}"
+                        )
+                    }
                 }
             }
         }
@@ -354,6 +359,7 @@ internal fun EmptyNodeList(
                             when {
                                 hasSearchQuery -> stringResource(R.string.node_no_match)
                                 hasGroupFilter -> stringResource(R.string.node_group_empty)
+                                hasStatusFilter -> stringResource(R.string.node_no_match)
                                 else -> stringResource(R.string.node_no_data)
                             },
                     style = MaterialTheme.typography.bodyMedium,

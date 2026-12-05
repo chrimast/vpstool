@@ -1,0 +1,4 @@
+<resources>
+    <string name="monitor_terminal_paste_title">コマンドの貼り付けを確認</string>
+    <string name="monitor_terminal_paste_message">貼り付け内容に改行があります。確認するとリモート端末へ送信され、コマンドが実行される可能性があります。</string>
+</resources>

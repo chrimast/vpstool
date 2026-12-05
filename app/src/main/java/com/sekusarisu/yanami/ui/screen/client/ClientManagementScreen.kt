@@ -17,7 +17,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Storage
@@ -32,11 +31,9 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -61,6 +58,7 @@ import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import com.sekusarisu.yanami.R
 import com.sekusarisu.yanami.ui.screen.AdaptiveContentPane
+import com.sekusarisu.yanami.ui.screen.ClientManagementScaffold
 import com.sekusarisu.yanami.ui.screen.server.AddServerScreen
 import com.sekusarisu.yanami.ui.screen.server.ServerListScreen
 import com.sekusarisu.yanami.ui.screen.server.ServerReLoginScreen
@@ -78,7 +76,6 @@ private enum class NodeAdminSection {
 
 class ClientManagementScreen : Screen {
 
-    @OptIn(ExperimentalMaterial3Api::class)
     @Composable
     override fun Content() {
         val clientViewModel = koinScreenModel<ClientManagementViewModel>()
@@ -160,63 +157,37 @@ class ClientManagementScreen : Screen {
             }
         }
 
-        Scaffold(
-            topBar = {
-                TopAppBar(
-                    title = {
-                        Text(
-                            when (activeSection) {
-                                NodeAdminSection.CLIENTS ->
-                                    stringResource(R.string.client_management_title)
-                                NodeAdminSection.PING ->
-                                    stringResource(R.string.ping_task_management_title)
-                            }
-                        )
-                    },
-                    navigationIcon = {
-                        IconButton(onClick = soundClick { navigator.pop() }) {
+        ClientManagementScaffold(
+            title = when (activeSection) {
+                NodeAdminSection.CLIENTS -> stringResource(R.string.client_management_title)
+                NodeAdminSection.PING -> stringResource(R.string.ping_task_management_title)
+            },
+            onBack = { navigator.pop() },
+            actions = {
+                when (activeSection) {
+                    NodeAdminSection.CLIENTS -> {
+                        IconButton(onClick = soundClick { navigator.push(ClientCreateScreen()) }) {
                             Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = stringResource(R.string.action_back)
+                                imageVector = Icons.Default.Add,
+                                contentDescription = stringResource(R.string.client_management_create)
                             )
                         }
-                    },
-                    actions = {
-                        when (activeSection) {
-                            NodeAdminSection.CLIENTS -> {
-                                IconButton(
-                                    onClick = soundClick { navigator.push(ClientCreateScreen()) }
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Add,
-                                        contentDescription =
-                                            stringResource(R.string.client_management_create)
-                                    )
+                    }
+                    NodeAdminSection.PING -> {
+                        if (pingState.currentView == PingTaskManagementContract.ContentView.TASKS) {
+                            IconButton(
+                                onClick = soundClick {
+                                    pingViewModel.onEvent(PingTaskManagementContract.Event.AddClicked)
                                 }
-                            }
-                            NodeAdminSection.PING -> {
-                                if (
-                                    pingState.currentView ==
-                                        PingTaskManagementContract.ContentView.TASKS
-                                ) {
-                                    IconButton(
-                                        onClick = soundClick {
-                                            pingViewModel.onEvent(
-                                                PingTaskManagementContract.Event.AddClicked
-                                            )
-                                        }
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Default.Add,
-                                            contentDescription =
-                                                stringResource(R.string.ping_task_management_create)
-                                        )
-                                    }
-                                }
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Add,
+                                    contentDescription = stringResource(R.string.ping_task_management_create)
+                                )
                             }
                         }
                     }
-                )
+                }
             },
             bottomBar = {
                 NavigationBar {

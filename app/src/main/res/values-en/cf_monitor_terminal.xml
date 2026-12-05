@@ -1,0 +1,4 @@
+<resources>
+    <string name="monitor_terminal_paste_title">Confirm paste command</string>
+    <string name="monitor_terminal_paste_message">The pasted text contains line breaks. Confirm to send it to the remote terminal; it may execute commands.</string>
+</resources>

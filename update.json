@@ -1,6 +1,6 @@
 {
-    "versionCode": 9,
-    "versionName": "1.1.0",
-    "downloadUrl": "https://github.com/icylian/Yanami/releases/latest",
-    "changelog": "新增配置备份导入导出；对接管理后台的节点管理、延迟监测管理功能；优化架构和性能。"
+    "versionCode": 12,
+    "versionName": "1.1.3",
+    "downloadUrl": "https://github.com/chrimast/vpstool/releases/tag/v1.1.3",
+    "changelog": "统一 Komari 风格的节点、详情和客户端管理界面；接入 CF-Monitor 客户端管理与远程终端；移除 komari-lite 支持。"
 }

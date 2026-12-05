@@ -3,7 +3,6 @@ package com.sekusarisu.yanami.ui.screen.server
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
@@ -18,17 +17,41 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import cafe.adriel.voyager.core.screen.Screen
+import cafe.adriel.voyager.navigator.LocalNavigator
+import cafe.adriel.voyager.navigator.currentOrThrow
 import com.sekusarisu.yanami.R
 import com.sekusarisu.yanami.data.remote.CfMonitorApi
 import com.sekusarisu.yanami.data.remote.MonitorClient
 import com.sekusarisu.yanami.data.remote.MonitorServerConfig
 import com.sekusarisu.yanami.data.remote.MonitorTurnstile
 import com.sekusarisu.yanami.data.remote.PublicMonitorHttpException
+import com.sekusarisu.yanami.ui.screen.ClientManagementScaffold
+import com.sekusarisu.yanami.ui.screen.soundClick
 import java.io.IOException
 import kotlinx.coroutines.launch
 
+internal class CfMonitorAdminScreen(
+    private val api: CfMonitorApi,
+    private val onAccountRequired: () -> Unit
+) : Screen {
+    @Composable
+    override fun Content() {
+        val navigator = LocalNavigator.currentOrThrow
+        MonitorAdminContent(
+            api = api,
+            verify = rememberCfMonitorVerification(),
+            onBack = { navigator.pop() },
+            onAccountRequired = {
+                onAccountRequired()
+                navigator.pop()
+            }
+        )
+    }
+}
+
 @Composable
-internal fun MonitorAdminScreen(
+private fun MonitorAdminContent(
     api: CfMonitorApi,
     verify: suspend (MonitorTurnstile.Challenge) -> String,
     onBack: () -> Unit,
@@ -38,6 +61,7 @@ internal fun MonitorAdminScreen(
     val context = LocalContext.current
     var clients by remember { mutableStateOf<List<MonitorClient>?>(null) }
     var busy by remember { mutableStateOf(true) }
+    var refreshing by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<Int?>(null) }
     var editor by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<MonitorClient?>(null) }
@@ -62,6 +86,7 @@ internal fun MonitorAdminScreen(
             }
         } finally {
             busy = false
+            refreshing = false
         }
     }
 
@@ -71,37 +96,52 @@ internal fun MonitorAdminScreen(
         scope.launch { perform(block) }
     }
 
+    val refreshClients: () -> Unit = {
+        if (!busy) {
+            refreshing = true
+            submit { clients = api.admin.clients() }
+        }
+    }
+
     LaunchedEffect(api) { perform { clients = api.admin.clients() } }
     BackHandler(enabled = terminal == null) { if (!busy) onBack() }
-    CfMonitorPage(
+    ClientManagementScaffold(
         title = stringResource(R.string.cf_monitor_admin_title),
+        addDescription = stringResource(R.string.cf_monitor_admin_add),
         onBack = { if (!busy) onBack() },
-        onRefresh = if (busy) null else { { submit { clients = api.admin.clients() } } },
-        accessAction = {
-            TextButton(enabled = !busy && clients != null, onClick = { editing = null; editor = true; error = null }) {
-                Text(stringResource(R.string.cf_monitor_admin_add))
+        onAdd = if (!busy && clients != null) {
+            { editing = null; editor = true; error = null }
+        } else null,
+        onRefresh = refreshClients,
+        isRefreshing = refreshing
+    ) {
+        if (busy && !refreshing) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+        if (!editor && deleting == null && disabling == null) {
+            error?.let { message ->
+                item { CfMonitorError(message) }
+                if (clients == null) {
+                    item {
+                        OutlinedButton(onClick = soundClick(refreshClients)) {
+                            Text(stringResource(R.string.action_retry))
+                        }
+                    }
+                }
             }
         }
-    ) {
-        LazyColumn(
-            modifier = Modifier.fillMaxWidth(),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            if (busy) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
-            if (!editor && deleting == null && disabling == null) {
-                error?.let { item { CfMonitorError(it) } }
+        if (clients?.isEmpty() == true && !busy) {
+            item {
+                Text(
+                    stringResource(R.string.cf_monitor_admin_empty),
+                    style = MaterialTheme.typography.bodyMedium
+                )
             }
-            if (clients?.isEmpty() == true && !busy) {
-                item { Text(stringResource(R.string.cf_monitor_admin_empty)) }
-            }
-            items(clients.orEmpty(), key = { it.id }) { client ->
-                MonitorAdminRow(client, !busy,
-                    onEdit = { editing = client; editor = true; error = null },
-                    onTerminal = { terminal = client; error = null },
-                    onDelete = { deleting = client; error = null },
-                    onDisable = { disabling = client; error = null })
-            }
+        }
+        items(clients.orEmpty(), key = { it.id }) { client ->
+            MonitorAdminRow(client, !busy,
+                onEdit = { editing = client; editor = true; error = null },
+                onTerminal = { terminal = client; error = null },
+                onDelete = { deleting = client; error = null },
+                onDisable = { disabling = client; error = null })
         }
     }
 
@@ -144,7 +184,6 @@ internal fun MonitorAdminScreen(
     terminal?.let { client ->
         MonitorTerminalDialog(
             nodeName = client.name.ifBlank { client.id },
-            wasEnabled = client.terminalEnabled,
             prepare = { api.terminal(client.id, verify) },
             onDismiss = {
                 terminal = null

@@ -73,6 +73,41 @@ class CfMonitorAdminIntegrationTest {
         assertEquals(listOf("login", "list", "add", "list", "edit", "delete"), actions)
     }
 
+    @Test fun terminalPreparationRefreshesStateWithoutTogglingIt() = runBlocking {
+        var terminalEnabled = false
+        var listCount = 0
+        val api = api { request, body ->
+            when (body["action"]?.jsonPrimitive?.content) {
+                null -> {
+                    assertEquals("/panel/api/config", request.url.encodedPath)
+                    "{}"
+                }
+                "login" -> loginReply
+                "list" -> {
+                    assertEquals("/panel/admin/api", request.url.encodedPath)
+                    assertEquals("Bearer $token", request.header("Authorization"))
+                    assertEquals(JsonPrimitive(true), body["refresh"])
+                    listCount++
+                    """{"success":true,"servers":[{"id":"other","terminal_enabled":"0"},{"id":"one","terminal_enabled":"${if (terminalEnabled) 1 else 0}"}]}"""
+                }
+                else -> error("Unexpected action during terminal preparation")
+            }
+        }
+        api.signIn("admin", "pw")
+        val displayed = api.admin.clients().single { it.id == "one" }
+        assertFalse(displayed.terminalEnabled)
+
+        terminalEnabled = true
+        val enabled = api.terminal(displayed.id) { error("Unexpected verification") }
+        assertEquals("Terminal preparation must read the flag again", 2, listCount)
+        assertTrue(enabled.terminalEnabled)
+
+        terminalEnabled = false
+        val disabled = api.terminal(displayed.id) { error("Unexpected verification") }
+        assertFalse(disabled.terminalEnabled)
+        assertTrue(enabled.terminalEnabled)
+    }
+
     @Test fun terminalToggleReusesGlobalProofAndDoesNotSendAppPassword() = runBlocking {
         val toggles = mutableListOf<Boolean>()
         val api = api("a".repeat(64)) { request, body ->
@@ -85,8 +120,19 @@ class CfMonitorAdminIntegrationTest {
                     else """{"turnstile_enabled":true,"turnstile_site_key":"site"}"""
                 }
                 "/panel/admin/api" -> {
-                    assertEquals("login", request.header("X-Turnstile-Token"))
-                    loginReply
+                    when (body["action"]) {
+                        JsonPrimitive("login") -> {
+                            assertEquals("login", request.header("X-Turnstile-Token"))
+                            loginReply
+                        }
+                        JsonPrimitive("list") -> {
+                            assertEquals("Bearer $token", request.header("Authorization"))
+                            assertEquals("verified", request.header("X-Turnstile-Verified"))
+                            assertNull(request.header("X-App-Password"))
+                            """{"success":true,"servers":[{"id":"one","terminal_enabled":"0"}]}"""
+                        }
+                        else -> error("Unexpected admin action")
+                    }
                 }
                 "/panel/admin/api/terminal" -> {
                     assertEquals("Bearer $token", request.header("Authorization"))

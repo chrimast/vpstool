@@ -96,6 +96,12 @@ internal class PublicMonitorApi(
             }
         }
 
+    suspend fun node(
+        base: HttpUrl,
+        id: String,
+        verify: (suspend (MonitorTurnstile.Challenge) -> String)? = null
+    ): PublicMonitorNode? = nodes(base, verify).firstOrNull { it.id == id }
+
     suspend fun history(base: HttpUrl, id: String, verify: (suspend (MonitorTurnstile.Challenge) -> String)? = null): List<PublicMonitorSample> =
         withContext(Dispatchers.IO) {
             val response = read(base, "api/history/all", verify) {

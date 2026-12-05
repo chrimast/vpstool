@@ -45,6 +45,9 @@ internal class CfMonitorApi(
     suspend fun nodes(verify: (suspend (MonitorTurnstile.Challenge) -> String)? = null): List<PublicMonitorNode> =
         monitor.nodes(base, verify)
 
+    suspend fun node(id: String, verify: (suspend (MonitorTurnstile.Challenge) -> String)? = null): PublicMonitorNode? =
+        monitor.node(base, id, verify)
+
     suspend fun history(id: String, verify: (suspend (MonitorTurnstile.Challenge) -> String)? = null): List<PublicMonitorSample> =
         monitor.history(base, id, verify)
 
@@ -89,7 +92,10 @@ internal class CfMonitorApi(
         val bearer = checkNotNull(account.bearer)
         return monitor.withGlobalProof(base, verify, minimumRemainingMillis = 90_000) { proof, remaining ->
             val proofDeadline = remaining?.let { System.currentTimeMillis() + it }
+            val current = MonitorAdminApi { body -> adminPost("admin/api", body, account, proof) }
+                .clients().firstOrNull { it.id == id } ?: throw PublicMonitorHttpException(404)
             TerminalAccess(
+                terminalEnabled = current.terminalEnabled,
                 checkCanEnable = { MonitorTerminal.requireTimeForEnable(bearer) },
                 setEnabled = { enabled ->
                     MonitorTerminal.toggle(id, enabled) { body -> adminPost("admin/api/terminal", body, account, proof) }
@@ -100,6 +106,7 @@ internal class CfMonitorApi(
     }
 
     class TerminalAccess(
+        val terminalEnabled: Boolean,
         val checkCanEnable: () -> Unit,
         val setEnabled: suspend (Boolean) -> Unit,
         val connect: (WebSocketListener) -> MonitorTerminal.Connection
