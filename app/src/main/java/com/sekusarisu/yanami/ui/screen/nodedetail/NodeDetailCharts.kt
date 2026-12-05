@@ -50,6 +50,18 @@ internal fun PingTaskChart(
         times: List<String>,
         chartAnimationEnabled: Boolean = true
 ) {
+    PingTaskChart(task.name, task.latest, task.loss, values, times, chartAnimationEnabled)
+}
+
+@Composable
+internal fun PingTaskChart(
+        label: String,
+        latest: Double?,
+        loss: Double?,
+        values: List<Double>,
+        times: List<String>,
+        chartAnimationEnabled: Boolean
+) {
     Column {
         Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -57,17 +69,19 @@ internal fun PingTaskChart(
                 verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                    text = task.name,
+                    text = label,
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Medium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Text(
-                    text = "%.0fms".format(task.latest) + " / " + "%.1f%%".format(task.loss),
+                    text = listOfNotNull(latest?.let { "%.0fms".format(it) }, loss?.let { "%.1f%%".format(it) })
+                            .joinToString(" / "),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
+        if (values.isEmpty()) return@Column
         Spacer(modifier = Modifier.height(4.dp))
 
         val modelProducer = remember { CartesianChartModelProducer() }
@@ -126,7 +140,7 @@ private fun parseTimeLabel(isoTime: String): String {
     }
 }
 
-private fun formatChartSpeed(bytesPerSec: Double): String {
+internal fun formatChartSpeed(bytesPerSec: Double): String {
     return when {
         bytesPerSec >= 1_073_741_824 -> "%.1f GB/s".format(bytesPerSec / 1_073_741_824)
         bytesPerSec >= 1_048_576 -> "%.1f MB/s".format(bytesPerSec / 1_048_576)
@@ -142,7 +156,8 @@ internal fun ChartCard(
         times: List<String>,
         color: Color,
         suffix: String,
-        chartAnimationEnabled: Boolean = true
+        chartAnimationEnabled: Boolean = true,
+        formatValue: ((Double) -> String)? = null
 ) {
     val themedLine = rememberThemedLine(color)
     Column {
@@ -157,7 +172,7 @@ internal fun ChartCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Text(
-                    text = "%.0f".format(data.last()) + suffix,
+                    text = formatValue?.invoke(data.last()) ?: "%.0f".format(data.last()) + suffix,
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -169,8 +184,8 @@ internal fun ChartCard(
             LaunchedEffect(data) { modelProducer.runTransaction { lineSeries { series(data) } } }
 
             val yAxisFormatter =
-                    remember(suffix) {
-                        CartesianValueFormatter { _, value, _ -> "%.0f".format(value) + suffix }
+                    remember(suffix, formatValue) {
+                        CartesianValueFormatter { _, value, _ -> formatValue?.invoke(value) ?: "%.0f".format(value) + suffix }
                     }
             val xAxisFormatter =
                     remember(times) {

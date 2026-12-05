@@ -22,6 +22,7 @@ object ClientEditContract {
     }
 
     data class State(
+            val isCfMonitor: Boolean = false,
             val isLoading: Boolean = true,
             val isSaving: Boolean = false,
             val clientName: String = "",

@@ -51,7 +51,8 @@ import java.net.URI
 internal fun InstallCommandDialog(
         client: ManagedClient,
         serverBaseUrl: String,
-        onDismiss: () -> Unit
+        onDismiss: () -> Unit,
+        cfDeploymentSecret: String? = null
 ) {
     val clipboard = LocalClipboardManager.current
     val context = LocalContext.current
@@ -59,8 +60,10 @@ internal fun InstallCommandDialog(
     var installOptionsExpanded by remember(client.uuid) { mutableStateOf(false) }
     var installOptions by remember(client.uuid) { mutableStateOf(ClientInstallOptions()) }
     val generatedCommand =
-            remember(client.uuid, serverBaseUrl, selectedPlatform, installOptions) {
-                generateInstallCommand(
+            remember(client, serverBaseUrl, selectedPlatform, installOptions, cfDeploymentSecret) {
+                if (cfDeploymentSecret != null) {
+                    generateCfInstallCommand(serverBaseUrl, client.uuid, cfDeploymentSecret, selectedPlatform)
+                } else generateInstallCommand(
                         serverBaseUrl = serverBaseUrl,
                         token = client.token,
                         platform = selectedPlatform,
@@ -110,34 +113,36 @@ internal fun InstallCommandDialog(
 
                     Spacer(modifier = Modifier.height(16.dp))
 
-                    Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                                text = stringResource(R.string.client_management_install_options),
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.SemiBold
-                        )
-                        TextButton(onClick = { installOptionsExpanded = !installOptionsExpanded }) {
+                    if (cfDeploymentSecret == null) {
+                        Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                        ) {
                             Text(
-                                    stringResource(
-                                            if (installOptionsExpanded) R.string.node_collapse
-                                            else R.string.node_expand
-                                    )
+                                    text = stringResource(R.string.client_management_install_options),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold
                             )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Icon(
-                                    imageVector =
-                                            if (installOptionsExpanded) Icons.Default.ArrowUpward
-                                            else Icons.Default.ArrowDownward,
-                                    contentDescription = null
-                            )
+                            TextButton(onClick = { installOptionsExpanded = !installOptionsExpanded }) {
+                                Text(
+                                        stringResource(
+                                                if (installOptionsExpanded) R.string.node_collapse
+                                                else R.string.node_expand
+                                        )
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Icon(
+                                        imageVector =
+                                                if (installOptionsExpanded) Icons.Default.ArrowUpward
+                                                else Icons.Default.ArrowDownward,
+                                        contentDescription = null
+                                )
+                            }
                         }
                     }
 
-                    if (installOptionsExpanded) {
+                    if (cfDeploymentSecret == null && installOptionsExpanded) {
                         Spacer(modifier = Modifier.height(8.dp))
                         InstallOptionToggleRow(
                                 checked = installOptions.disableWebSsh,
@@ -485,4 +490,25 @@ private fun String.toOrigin(): String {
     val bracketedHost = if (':' in host && !host.startsWith("[")) "[$host]" else host
     val port = parsed?.port ?: -1
     return if (port == -1) "$scheme://$bracketedHost" else "$scheme://$bracketedHost:$port"
+}
+
+private fun generateCfInstallCommand(
+    baseUrl: String,
+    id: String,
+    secret: String,
+    platform: InstallPlatform
+): String {
+    val endpoint = "${baseUrl.trimEnd('/')}/update"
+    val args = listOf("-id=$id", "-secret=$secret", "-url=$endpoint")
+    val source = "https://raw.githubusercontent.com/chrimast/cfm-agent/main"
+    return if (platform == InstallPlatform.WINDOWS) {
+        val quoted = args.joinToString(" ") { "'${it.replace("'", "''")}'" }
+        "${'$'}script = Join-Path ${'$'}env:TEMP 'install-cf-probe.ps1'; " +
+            "Invoke-WebRequest -Uri '$source/install.ps1' -OutFile ${'$'}script -UseBasicParsing; " +
+            "& ${'$'}script install $quoted"
+    } else {
+        val quoted = args.joinToString(" ") { "'${it.replace("'", "'\"'\"'")}'" }
+        val sudo = if (platform == InstallPlatform.LINUX) "sudo " else ""
+        "curl -fsSL '$source/install.sh' | ${sudo}sh -s -- install $quoted"
+    }
 }

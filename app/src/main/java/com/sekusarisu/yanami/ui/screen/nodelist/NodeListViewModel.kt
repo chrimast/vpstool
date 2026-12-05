@@ -4,9 +4,11 @@ import android.content.Context
 import cafe.adriel.voyager.core.model.screenModelScope
 import com.sekusarisu.yanami.R
 import com.sekusarisu.yanami.data.local.preferences.UserPreferencesRepository
+import com.sekusarisu.yanami.data.remote.toPanelNode
 import com.sekusarisu.yanami.domain.model.AuthType
 import com.sekusarisu.yanami.domain.model.Node
 import com.sekusarisu.yanami.domain.model.ServerInstance
+import com.sekusarisu.yanami.domain.model.ServerType
 import com.sekusarisu.yanami.domain.repository.NodeRepository
 import com.sekusarisu.yanami.domain.repository.Requires2FAException
 import com.sekusarisu.yanami.domain.repository.ServerRepository
@@ -14,6 +16,8 @@ import com.sekusarisu.yanami.domain.repository.SessionExpiredException
 import com.sekusarisu.yanami.mvi.MviViewModel
 import com.sekusarisu.yanami.ui.screen.isSessionAuthError
 import com.sekusarisu.yanami.ui.screen.isTwoFaHint
+import com.sekusarisu.yanami.ui.screen.server.CfPanelSession
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.launchIn
@@ -31,6 +35,7 @@ class NodeListViewModel(
                 NodeListContract.State()
         ) {
 
+    private var fetchJob: Job? = null
     private var wsJob: Job? = null
     private var resumeStreamingJob: Job? = null
     private var isScreenStarted = false
@@ -100,11 +105,12 @@ class NodeListViewModel(
     }
 
     private fun fetchNodes(mode: NodeLoadMode) {
+        fetchJob?.cancel()
+        resumeStreamingJob?.cancel()
+        wsJob?.cancel()
+        wsJob = null
         updateLoadingState(mode, isLoading = true)
-        if (mode == NodeLoadMode.REFRESH) {
-            wsJob?.cancel()
-        }
-        screenModelScope.launch {
+        fetchJob = screenModelScope.launch {
             var activeServerId: Long? = null
             var activeRequires2fa = false
             var activeAuthType = AuthType.PASSWORD
@@ -114,10 +120,20 @@ class NodeListViewModel(
                                 ?: throw Exception(
                                         context.getString(R.string.error_no_server_selected)
                                 )
+                setState { copy(serverName = server.name) }
+                if (server.serverType == ServerType.CF_MONITOR) {
+                    latestStreamRequest = null
+                    val nodes = CfPanelSession.read(server) { api ->
+                        api.nodes(CfPanelSession::verify).map { it.toPanelNode() }
+                    }
+                    updateNodesState(nodes, isCfMonitor = true)
+                    updateLoadingState(mode, isLoading = false)
+                    return@launch
+                }
+
                 activeServerId = server.id
                 activeRequires2fa = server.requires2fa
                 activeAuthType = server.authType
-                setState { copy(serverName = server.name) }
                 val sessionToken = ensureSession(server)
 
                 val nodes = nodeRepository.getNodeInfos(server.baseUrl, sessionToken)
@@ -142,6 +158,8 @@ class NodeListViewModel(
                             server.authType
                     )
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 if (activeServerId != null &&
                                 handleSessionExpired(
@@ -234,14 +252,14 @@ class NodeListViewModel(
 
     private fun resumeStreamingIfNeeded() {
         val streamRequest = latestStreamRequest ?: return
-        if (!isScreenStarted || currentState.isLoading || wsJob != null) return
+        if (!isScreenStarted || fetchJob?.isActive == true || currentState.isLoading || wsJob != null) return
 
         resumeStreamingJob?.cancel()
         resumeStreamingJob =
                 screenModelScope.launch {
                     try {
                         val activeServer = serverRepository.getActive() ?: return@launch
-                        if (activeServer.id != streamRequest.serverId) {
+                        if (activeServer.id != streamRequest.serverId || activeServer.serverType != ServerType.KOMARI) {
                             loadNodes()
                             return@launch
                         }
@@ -256,6 +274,8 @@ class NodeListViewModel(
                                 requires2fa = streamRequest.requires2fa,
                                 authType = streamRequest.authType
                         )
+                    } catch (e: CancellationException) {
+                        throw e
                     } catch (e: Exception) {
                         if (!handleSessionExpired(
                                         streamRequest.serverId,
@@ -296,7 +316,7 @@ class NodeListViewModel(
     }
 
     /** 更新节点数据并重新计算统计和过滤 */
-    private fun updateNodesState(nodes: List<Node>) {
+    private fun updateNodesState(nodes: List<Node>, isCfMonitor: Boolean = false) {
         val groups = nodes.map { it.group }.filter { it.isNotBlank() }.distinct().sorted()
         val onlineNodes = nodes.filter { it.isOnline }
         val onlineCount = onlineNodes.size
@@ -309,12 +329,20 @@ class NodeListViewModel(
                     onlineCount = onlineCount,
                     offlineCount = offlineCount,
                     totalCount = nodes.size,
-                    totalNetIn = onlineNodes.sumOf { it.netIn },
-                    totalNetOut = onlineNodes.sumOf { it.netOut },
-                    totalTrafficUp = onlineNodes.sumOf { it.netTotalUp },
-                    totalTrafficDown = onlineNodes.sumOf { it.netTotalDown }
+                    selectedGroup = selectedGroup?.takeIf { it in groups },
+                    totalNetIn = onlineNodes.metricTotal(isCfMonitor) { it.netIn },
+                    totalNetOut = onlineNodes.metricTotal(isCfMonitor) { it.netOut },
+                    totalTrafficUp = (if (isCfMonitor) nodes else onlineNodes)
+                        .metricTotal(isCfMonitor) { it.netTotalUp },
+                    totalTrafficDown = (if (isCfMonitor) nodes else onlineNodes)
+                        .metricTotal(isCfMonitor) { it.netTotalDown }
             )
         }
+    }
+
+    private fun List<Node>.metricTotal(requireComplete: Boolean, metric: (Node) -> Long): Long? {
+        if (requireComplete && (isEmpty() || any { metric(it) < 0 })) return null
+        return sumOf(metric)
     }
 
     private enum class NodeLoadMode {

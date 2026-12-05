@@ -15,7 +15,8 @@ internal class MonitorClient(
     val hidden: Boolean,
     val online: Boolean,
     val terminalEnabled: Boolean,
-    internal val cfSettings: JsonObject
+    internal val cfSettings: JsonObject,
+    internal val displayFields: JsonObject
 )
 
 /** CF-Monitor client actions. The edit endpoint replaces the entire editable row. */
@@ -28,7 +29,7 @@ internal class MonitorAdminApi(private val post: suspend (JsonObject) -> JsonObj
             val settings = JsonObject(row.filterKeys { it in editFields } +
                 ("region" to JsonPrimitive(row.text("region_override") ?: row.text("region").orEmpty())))
             MonitorClient(id, row.text("name").orEmpty(), row.text("server_group").orEmpty(),
-                row.flag("is_hidden"), row.flag("is_online"), row.flag("terminal_enabled"), settings)
+                row.flag("is_hidden"), row.flag("is_online"), row.flag("terminal_enabled"), settings, JsonObject(row.filterKeys { it in displayKeys }))
         }
     }
 
@@ -42,10 +43,15 @@ internal class MonitorAdminApi(private val post: suspend (JsonObject) -> JsonObj
         }).text("id")?.takeIf(String::isNotBlank) ?: invalid()
     }
 
-    suspend fun edit(client: MonitorClient, config: MonitorServerConfig) {
+    suspend fun edit(
+        client: MonitorClient,
+        config: MonitorServerConfig,
+        billingAndTrafficChanges: JsonObject = JsonObject(emptyMap())
+    ) {
         require(config.isValid)
         val original = MonitorServerConfig.from(client).fields()
-        val changes = config.fields().filter { (key, value) -> value != original[key] }
+        require(billingAndTrafficChanges.keys.all { it in billingAndTrafficKeys })
+        val changes = config.fields().filter { (key, value) -> value != original[key] } + billingAndTrafficChanges
         if (changes.isEmpty()) return
         val latest = clients().firstOrNull { it.id == client.id }
             ?: throw PublicMonitorHttpException(404)
@@ -55,7 +61,18 @@ internal class MonitorAdminApi(private val post: suspend (JsonObject) -> JsonObj
     }
 
     suspend fun delete(client: MonitorClient) {
-        action("delete", buildJsonObject { put("id", client.id) })
+        delete(client.id)
+    }
+
+    suspend fun delete(id: String) {
+        action("delete", buildJsonObject { put("id", id) })
+    }
+
+    suspend fun deploymentSecret(): String = action("get_settings", JsonObject(emptyMap()))
+        .text("api_secret")?.takeIf { it.isNotBlank() } ?: invalid()
+
+    suspend fun saveOrder(ids: List<String>) {
+        action("save_order", buildJsonObject { put("orders", JsonArray(ids.map(::JsonPrimitive))) })
     }
 
     private suspend fun action(name: String, fields: JsonObject): JsonObject =
@@ -64,6 +81,9 @@ internal class MonitorAdminApi(private val post: suspend (JsonObject) -> JsonObj
         }
 
     private companion object {
+        val displayKeys = setOf("region", "ip_v4", "ip_v6", "cpu_info", "cpu_cores", "os", "arch",
+            "kernel_version", "gpu_info", "agent_version", "ram_total", "swap_total", "disk_total", "sort_order")
+        val billingAndTrafficKeys = setOf("price", "billing_cycle", "auto_renewal", "currency", "expire_date", "traffic_limit", "traffic_calc_type")
         val editFields = setOf(
             "name", "server_group", "tags", "note", "price", "billing_cycle", "auto_renewal", "currency",
             "expire_date", "traffic_limit", "traffic_calc_type", "traffic_alert_percent", "interface", "reset_day",

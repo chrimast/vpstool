@@ -32,7 +32,7 @@ class CfMonitorApiTest {
         }
         val node = api.nodes().single()
         assertTrue(node.online)
-        assertEquals(PublicMonitorMetrics(cpu = 12.5, memory = 30.0), node.metrics)
+        assertEquals(PublicMonitorMetrics(cpu = 12.5, memory = 30.0, ram = MonitorCapacity(30, 100)), node.metrics)
         val route = node.latency.getValue("ct")
         assertEquals("Carrier", route.label)
         assertEquals(PublicProbeState.TIMEOUT, route.ping.state)

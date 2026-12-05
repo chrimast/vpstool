@@ -73,6 +73,35 @@ class CfMonitorAdminIntegrationTest {
         assertEquals(listOf("login", "list", "add", "list", "edit", "delete"), actions)
     }
 
+    @Test fun terminalReadsCurrentNodeFlagWithAccountAndBypassesListCache() = runBlocking {
+        var reads = 0
+        val api = api("a".repeat(64)) { request, body ->
+            when (body["action"]?.jsonPrimitive?.content) {
+                null -> "{}"
+                "login" -> loginReply
+                "list" -> {
+                    assertEquals("/panel/admin/api", request.url.encodedPath)
+                    assertEquals("Bearer $token", request.header("Authorization"))
+                    assertNull(request.header("X-App-Password"))
+                    assertEquals(JsonPrimitive(true), body["refresh"])
+                    val node = when (reads++) {
+                        0 -> """{"id":"one","terminal_enabled":"0"}"""
+                        1 -> """{"id":"one","terminal_enabled":"1"}"""
+                        else -> """{"id":"one"}"""
+                    }
+                    """{"success":true,"servers":[{"id":"other","terminal_enabled":"1"},$node]}"""
+                }
+                else -> error("Unexpected action")
+            }
+        }
+        api.signIn("admin", "pw")
+        val terminal = api.terminal("one") { error("No verification required") }
+        assertFalse(terminal.readEnabled())
+        assertTrue(terminal.readEnabled())
+        assertTrue(runCatching { terminal.readEnabled() }.exceptionOrNull() is java.io.IOException)
+        assertEquals(3, reads)
+    }
+
     @Test fun terminalToggleReusesGlobalProofAndDoesNotSendAppPassword() = runBlocking {
         val toggles = mutableListOf<Boolean>()
         val api = api("a".repeat(64)) { request, body ->

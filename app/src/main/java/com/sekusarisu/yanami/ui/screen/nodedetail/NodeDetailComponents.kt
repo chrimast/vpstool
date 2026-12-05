@@ -48,7 +48,7 @@ internal fun NodeDetailContent(
             } else {
                 state.loadChartData
             }
-    val loadIsLoading = state.selectedLoadHours != 0 && state.isLoadRecordsLoading
+    val loadIsLoading = (state.isCfMonitor || state.selectedLoadHours != 0) && state.isLoadRecordsLoading
 
     AdaptiveContentPane(maxWidth = if (isTabletLandscape) 1440.dp else 920.dp) {
         LazyColumn(
@@ -60,197 +60,51 @@ internal fun NodeDetailContent(
             item {
                 ChartSectionHeader(
                         title = stringResource(R.string.node_detail_load_chart),
-                        selectedHours = state.selectedLoadHours,
+                        selectedHours = if (state.isCfMonitor) 1 else state.selectedLoadHours,
                         onHoursChanged = onLoadHoursChanged,
-                        showRealtime = true
+                        showRealtime = !state.isCfMonitor,
+                        fixedRange = state.isCfMonitor
                 )
             }
 
-            if (loadIsLoading) {
-                item {
-                    ChartSectionSurface {
-                        Box(
-                                modifier = Modifier.fillMaxWidth().height(200.dp),
-                                contentAlignment = Alignment.Center
-                        ) { CircularProgressIndicator(modifier = Modifier.size(32.dp)) }
-                    }
-                }
-            } else if (loadChartData.timeLabels.isEmpty()) {
-                item {
-                    ChartSectionSurface {
-                        Box(
-                                modifier = Modifier.fillMaxWidth().height(100.dp),
-                                contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                    text =
-                                            if (state.selectedLoadHours == 0) {
-                                                stringResource(R.string.node_detail_loading)
-                                            } else {
-                                                stringResource(R.string.node_detail_no_records)
-                                            },
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                }
+            val charts = if (state.isCfMonitor) {
+                cfCharts(state.cfHistory, chartAnimationEnabled)
             } else {
-                if (isTabletLandscape) {
-                    item {
-                        WideChartRow(
-                                first = {
-                                    ChartCard(
-                                            title = stringResource(R.string.node_detail_cpu_usage),
-                                            data = loadChartData.cpuSeries,
-                                            times = loadChartData.timeLabels,
-                                            color = MaterialTheme.colorScheme.primary,
-                                            suffix = "%",
-                                            chartAnimationEnabled = chartAnimationEnabled
-                                    )
-                                },
-                                second = {
-                                    ChartCard(
-                                            title = stringResource(R.string.node_detail_ram),
-                                            data = loadChartData.ramSeries,
-                                            times = loadChartData.timeLabels,
-                                            color = MaterialTheme.colorScheme.primary,
-                                            suffix = "%",
-                                            chartAnimationEnabled = chartAnimationEnabled
-                                    )
-                                }
-                        )
-                    }
-                    item {
-                        WideChartRow(
-                                first = {
-                                    NetworkChartCard(
-                                            title = stringResource(R.string.node_detail_net_speed),
-                                            netInData = loadChartData.netInSeries,
-                                            netOutData = loadChartData.netOutSeries,
-                                            times = loadChartData.timeLabels,
-                                            chartAnimationEnabled = chartAnimationEnabled
-                                    )
-                                },
-                                second = {
-                                    ConnectionChartCard(
-                                            title = stringResource(R.string.node_detail_connections),
-                                            tcpData = loadChartData.tcpSeries,
-                                            udpData = loadChartData.udpSeries,
-                                            times = loadChartData.timeLabels,
-                                            suffix = "",
-                                            chartAnimationEnabled = chartAnimationEnabled
-                                    )
-                                }
-                        )
-                    }
-                    item {
-                        ChartSectionSurface {
-                            ChartCard(
-                                    title = stringResource(R.string.node_detail_process),
-                                    data = loadChartData.processSeries,
-                                    times = loadChartData.timeLabels,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    suffix = "",
-                                    chartAnimationEnabled = chartAnimationEnabled
-                            )
-                        }
-                    }
-                } else {
-                    item {
-                        ChartSectionSurface {
-                            ChartCard(
-                                    title = stringResource(R.string.node_detail_cpu_usage),
-                                    data = loadChartData.cpuSeries,
-                                    times = loadChartData.timeLabels,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    suffix = "%",
-                                    chartAnimationEnabled = chartAnimationEnabled
-                            )
-                        }
-                    }
-                    item {
-                        ChartSectionSurface {
-                            ChartCard(
-                                    title = stringResource(R.string.node_detail_ram),
-                                    data = loadChartData.ramSeries,
-                                    times = loadChartData.timeLabels,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    suffix = "%",
-                                    chartAnimationEnabled = chartAnimationEnabled
-                            )
-                        }
-                    }
-                    item {
-                        ChartSectionSurface {
-                            NetworkChartCard(
-                                    title = stringResource(R.string.node_detail_net_speed),
-                                    netInData = loadChartData.netInSeries,
-                                    netOutData = loadChartData.netOutSeries,
-                                    times = loadChartData.timeLabels,
-                                    chartAnimationEnabled = chartAnimationEnabled
-                            )
-                        }
-                    }
-                    item {
-                        ChartSectionSurface {
-                            ConnectionChartCard(
-                                    title = stringResource(R.string.node_detail_connections),
-                                    tcpData = loadChartData.tcpSeries,
-                                    udpData = loadChartData.udpSeries,
-                                    times = loadChartData.timeLabels,
-                                    suffix = "",
-                                    chartAnimationEnabled = chartAnimationEnabled
-                            )
-                        }
-                    }
-                    item {
-                        ChartSectionSurface {
-                            ChartCard(
-                                    title = stringResource(R.string.node_detail_process),
-                                    data = loadChartData.processSeries,
-                                    times = loadChartData.timeLabels,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    suffix = "",
-                                    chartAnimationEnabled = chartAnimationEnabled
-                            )
-                        }
-                    }
+                komariCharts(loadChartData, chartAnimationEnabled)
+            }
+            when {
+                loadIsLoading -> item { RecordsLoading() }
+                charts.isEmpty() -> item {
+                    NoRecords(realtime = !state.isCfMonitor && state.selectedLoadHours == 0)
                 }
+                isTabletLandscape -> charts.chunked(2).forEach { row ->
+                    item { WideChartRow(first = row[0], second = row.getOrNull(1)) }
+                }
+                else -> charts.forEach { chart -> item { ChartSectionSurface(content = chart) } }
             }
 
             item {
                 ChartSectionHeader(
                         title = stringResource(R.string.node_detail_ping_chart),
                         selectedHours = state.selectedPingHours,
-                        onHoursChanged = onPingHoursChanged
+                        onHoursChanged = onPingHoursChanged,
+                        fixedRange = state.isCfMonitor
                 )
             }
 
             if (state.isPingRecordsLoading) {
-                item {
-                    ChartSectionSurface {
-                        Box(
-                                modifier = Modifier.fillMaxWidth().height(200.dp),
-                                contentAlignment = Alignment.Center
-                        ) { CircularProgressIndicator(modifier = Modifier.size(32.dp)) }
-                    }
-                }
-            } else if (state.pingTasks.isEmpty()) {
-                item {
-                    ChartSectionSurface {
-                        Box(
-                                modifier = Modifier.fillMaxWidth().height(100.dp),
-                                contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                    text = stringResource(R.string.node_detail_no_records),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                item { RecordsLoading() }
+            } else if (state.isCfMonitor) {
+                if (state.cfHistory.ping.isEmpty()) item { NoRecords() }
+                state.cfHistory.ping.forEach { route ->
+                    item {
+                        ChartSectionSurface {
+                            PingTaskChart(route.label, route.latest, route.loss, route.values, route.times, chartAnimationEnabled)
                         }
                     }
                 }
+            } else if (state.pingTasks.isEmpty()) {
+                item { NoRecords() }
             } else {
                 state.pingTasks.forEach { task ->
                     val taskId = task.id
@@ -291,12 +145,100 @@ internal fun NodeDetailContent(
     }
 }
 
+private fun komariCharts(data: NodeDetailContract.LoadChartData, animate: Boolean): List<@Composable () -> Unit> {
+    if (data.timeLabels.isEmpty()) return emptyList()
+    return listOf(
+            metricChart(R.string.node_detail_cpu_usage, data.cpuSeries, data.timeLabels, "%", animate),
+            metricChart(R.string.node_detail_ram, data.ramSeries, data.timeLabels, "%", animate),
+            {
+                NetworkChartCard(stringResource(R.string.node_detail_net_speed), data.netInSeries,
+                        data.netOutSeries, data.timeLabels, animate)
+            },
+            {
+                ConnectionChartCard(stringResource(R.string.node_detail_connections), data.tcpSeries,
+                        data.udpSeries, data.timeLabels, "", animate)
+            },
+            metricChart(R.string.node_detail_process, data.processSeries, data.timeLabels, "", animate)
+    )
+}
+
+private fun cfCharts(data: NodeDetailContract.CfHistory, animate: Boolean): List<@Composable () -> Unit> = buildList {
+    fun metric(label: Int, series: NodeDetailContract.HistorySeries, suffix: String = "", speed: Boolean = false) {
+        if (series.values.isNotEmpty()) {
+            add(metricChart(label, series.values, series.times, suffix, animate, if (speed) ::formatChartSpeed else null))
+        }
+    }
+    metric(R.string.node_detail_cpu_usage, data.cpu, "%")
+    metric(R.string.node_detail_ram, data.ram, "%")
+    if (data.netIn.times.isNotEmpty() && data.netIn.times == data.netOut.times) {
+        add {
+            NetworkChartCard(stringResource(R.string.node_detail_net_speed), data.netIn.values,
+                    data.netOut.values, data.netIn.times, animate)
+        }
+    } else {
+        metric(R.string.node_download, data.netIn, speed = true)
+        metric(R.string.node_upload, data.netOut, speed = true)
+    }
+    if (data.tcp.times.isNotEmpty() && data.tcp.times == data.udp.times) {
+        add {
+            ConnectionChartCard(stringResource(R.string.node_detail_connections), data.tcp.values.map(Double::toInt),
+                    data.udp.values.map(Double::toInt), data.tcp.times, "", animate)
+        }
+    } else {
+        if (data.tcp.values.isNotEmpty()) add(protocolChart("TCP", data.tcp, animate))
+        if (data.udp.values.isNotEmpty()) add(protocolChart("UDP", data.udp, animate))
+    }
+    metric(R.string.node_detail_process, data.processes)
+}
+
+private fun protocolChart(
+        protocol: String,
+        series: NodeDetailContract.HistorySeries,
+        animate: Boolean
+): @Composable () -> Unit = {
+    ChartCard(protocol, series.values, series.times, MaterialTheme.colorScheme.primary, "", animate)
+}
+
+private fun metricChart(
+        label: Int,
+        values: List<Double>,
+        times: List<String>,
+        suffix: String,
+        animate: Boolean,
+        formatValue: ((Double) -> String)? = null
+): @Composable () -> Unit = {
+    ChartCard(stringResource(label), values, times, MaterialTheme.colorScheme.primary, suffix, animate, formatValue)
+}
+
+@Composable
+private fun RecordsLoading() {
+    ChartSectionSurface {
+        Box(modifier = Modifier.fillMaxWidth().height(200.dp), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator(modifier = Modifier.size(32.dp))
+        }
+    }
+}
+
+@Composable
+private fun NoRecords(realtime: Boolean = false) {
+    ChartSectionSurface {
+        Box(modifier = Modifier.fillMaxWidth().height(100.dp), contentAlignment = Alignment.Center) {
+            Text(
+                    text = stringResource(if (realtime) R.string.node_detail_loading else R.string.node_detail_no_records),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
 @Composable
 internal fun ChartSectionHeader(
         title: String,
         selectedHours: Int,
         onHoursChanged: (Int) -> Unit,
-        showRealtime: Boolean = false
+        showRealtime: Boolean = false,
+        fixedRange: Boolean = false
 ) {
     Surface(
             modifier = Modifier.height(60.dp).fillMaxWidth(),
@@ -314,11 +256,15 @@ internal fun ChartSectionHeader(
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
             )
-            TimeRangeSelector(
-                    selectedHours = selectedHours,
-                    onHoursChanged = onHoursChanged,
-                    showRealtime = showRealtime
-            )
+            if (fixedRange) {
+                Text(text = "${selectedHours}h", style = MaterialTheme.typography.labelSmall)
+            } else {
+                TimeRangeSelector(
+                        selectedHours = selectedHours,
+                        onHoursChanged = onHoursChanged,
+                        showRealtime = showRealtime
+                )
+            }
         }
     }
 }

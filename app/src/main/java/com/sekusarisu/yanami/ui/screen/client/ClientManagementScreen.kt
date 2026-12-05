@@ -89,7 +89,11 @@ class ClientManagementScreen : Screen {
         val context = LocalContext.current
         val lifecycleOwner = LocalLifecycleOwner.current
         var selectedSection by rememberSaveable { mutableStateOf(NodeAdminSection.CLIENTS.name) }
-        val activeSection = remember(selectedSection) { NodeAdminSection.valueOf(selectedSection) }
+        val activeSection = if (clientState.isLoading || clientState.isCfMonitor || clientState.error != null) {
+            NodeAdminSection.CLIENTS
+        } else {
+            NodeAdminSection.valueOf(selectedSection)
+        }
 
         DisposableEffect(lifecycleOwner) {
             val observer = LifecycleEventObserver { _, event ->
@@ -185,7 +189,8 @@ class ClientManagementScreen : Screen {
                         when (activeSection) {
                             NodeAdminSection.CLIENTS -> {
                                 IconButton(
-                                    onClick = soundClick { navigator.push(ClientCreateScreen()) }
+                                    onClick = soundClick { navigator.push(ClientCreateScreen()) },
+                                    enabled = !clientState.isLoading && clientState.error == null
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.Add,
@@ -219,7 +224,7 @@ class ClientManagementScreen : Screen {
                 )
             },
             bottomBar = {
-                NavigationBar {
+                if (!clientState.isLoading && !clientState.isCfMonitor && clientState.error == null) NavigationBar {
                     NavigationBarItem(
                         selected = activeSection == NodeAdminSection.CLIENTS,
                         onClick = { selectedSection = NodeAdminSection.CLIENTS.name },
@@ -464,6 +469,7 @@ private fun ClientManagementClientsPane(
                                     } else {
                                         ClientCard(
                                             client = client,
+                                            isCfMonitor = state.isCfMonitor,
                                             maskIpAddress = state.maskIpAddress,
                                             canMoveUp = index > 0,
                                             canMoveDown = index < displayedClients.lastIndex,
@@ -516,6 +522,7 @@ private fun ClientManagementClientsPane(
         InstallCommandDialog(
             client = client,
             serverBaseUrl = state.serverBaseUrl,
+            cfDeploymentSecret = state.cfDeploymentSecret,
             onDismiss = {
                 onEvent(ClientManagementContract.Event.DismissInstallCommand)
             }

@@ -25,9 +25,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.sekusarisu.yanami.R
 import com.sekusarisu.yanami.domain.model.Node
+import com.sekusarisu.yanami.domain.model.TrafficLimitUsage
 import com.sekusarisu.yanami.domain.model.calculateTrafficLimitUsage
 import com.sekusarisu.yanami.ui.screen.nodelist.formatBytes
 import com.sekusarisu.yanami.ui.screen.nodelist.formatUptime
@@ -75,149 +77,93 @@ internal fun ServerInfoCard(node: Node) {
                         verticalAlignment = Alignment.Top
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        InfoRow(stringResource(R.string.node_detail_os), node.os)
-                        if (node.kernelVersion.isNotBlank()) {
-                            InfoRow(stringResource(R.string.node_detail_kernel), node.kernelVersion)
-                        }
-                        if (node.arch.isNotBlank()) {
-                            InfoRow(
-                                    stringResource(R.string.node_detail_platform),
-                                    "${node.virtualization} / ${node.arch}"
-                            )
-                        }
-                        InfoRow(
-                                stringResource(R.string.node_detail_cpu),
-                                "${node.cpuName} (${node.cpuCores} ${stringResource(R.string.node_detail_cores)})"
-                        )
-                        InfoRow(
-                                stringResource(R.string.node_detail_load),
-                                "%.2f / %.2f / %.2f".format(node.load1, node.load5, node.load15)
-                        )
-                        InfoRow(
-                                stringResource(R.string.node_detail_net_traffic),
-                                "↑ ${formatBytes(node.netTotalUp)}  ↓ ${formatBytes(node.netTotalDown)}"
-                        )
-                        InfoRow(stringResource(R.string.node_detail_uptime), formatUptime(node.uptime))
+                        PlatformInfo(node)
+                        CpuInfo(node)
+                        ActivityInfo(node, loadFirst = true)
                     }
-
                     Column(modifier = Modifier.weight(1f)) {
-                        UsageBar(
-                                label = stringResource(R.string.node_detail_cpu_usage),
-                                percent = node.cpuUsage,
-                                detail = "%.1f%%".format(node.cpuUsage)
-                        )
-                        Spacer(modifier = Modifier.height(10.dp))
-                        UsageBar(
-                                label = stringResource(R.string.node_detail_ram),
-                                percent =
-                                        if (node.memTotal > 0) {
-                                            node.memUsed.toDouble() / node.memTotal * 100
-                                        } else {
-                                            0.0
-                                        },
-                                detail = "${formatBytes(node.memUsed)} / ${formatBytes(node.memTotal)}"
-                        )
-                        Spacer(modifier = Modifier.height(10.dp))
-                        if (node.swapTotal > 0) {
-                            UsageBar(
-                                    label = "Swap",
-                                    percent = node.swapUsed.toDouble() / node.swapTotal * 100,
-                                    detail = "${formatBytes(node.swapUsed)} / ${formatBytes(node.swapTotal)}"
-                            )
-                            Spacer(modifier = Modifier.height(10.dp))
-                        }
-                        UsageBar(
-                                label = stringResource(R.string.node_detail_disk),
-                                percent =
-                                        if (node.diskTotal > 0) {
-                                            node.diskUsed.toDouble() / node.diskTotal * 100
-                                        } else {
-                                            0.0
-                                        },
-                                detail = "${formatBytes(node.diskUsed)} / ${formatBytes(node.diskTotal)}"
-                        )
-                        if (trafficLimitUsage != null) {
-                            Spacer(modifier = Modifier.height(10.dp))
-                            UsageBar(
-                                    label =
-                                            "${stringResource(R.string.node_detail_traffic_limit)} · ${formatTrafficLimitTypeLabel(trafficLimitUsage.type)}",
-                                    percent = trafficLimitUsage.usagePercent,
-                                    detail = formatTrafficLimitDetail(trafficLimitUsage)
-                            )
-                        }
+                        ResourceBars(node, trafficLimitUsage, 10.dp)
                     }
                 }
             } else {
-                InfoRow(stringResource(R.string.node_detail_os), node.os)
-                if (node.kernelVersion.isNotBlank()) {
-                    InfoRow(stringResource(R.string.node_detail_kernel), node.kernelVersion)
-                }
-                if (node.arch.isNotBlank()) {
-                    InfoRow(
-                            stringResource(R.string.node_detail_platform),
-                            "${node.virtualization} / ${node.arch}"
-                    )
-                }
-                Spacer(modifier = Modifier.height(8.dp))
-                HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f))
-                Spacer(modifier = Modifier.height(8.dp))
-                InfoRow(
-                        stringResource(R.string.node_detail_cpu),
-                        "${node.cpuName} (${node.cpuCores} ${stringResource(R.string.node_detail_cores)})"
-                )
-                UsageBar(
-                        label = stringResource(R.string.node_detail_cpu_usage),
-                        percent = node.cpuUsage,
-                        detail = "%.1f%%".format(node.cpuUsage)
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-                UsageBar(
-                        label = stringResource(R.string.node_detail_ram),
-                        percent =
-                                if (node.memTotal > 0) node.memUsed.toDouble() / node.memTotal * 100
-                                else 0.0,
-                        detail = "${formatBytes(node.memUsed)} / ${formatBytes(node.memTotal)}"
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-                if (node.swapTotal > 0) {
-                    UsageBar(
-                            label = "Swap",
-                            percent = node.swapUsed.toDouble() / node.swapTotal * 100,
-                            detail = "${formatBytes(node.swapUsed)} / ${formatBytes(node.swapTotal)}"
-                    )
-                    Spacer(modifier = Modifier.height(6.dp))
-                }
-                UsageBar(
-                        label = stringResource(R.string.node_detail_disk),
-                        percent =
-                                if (node.diskTotal > 0) node.diskUsed.toDouble() / node.diskTotal * 100
-                                else 0.0,
-                        detail = "${formatBytes(node.diskUsed)} / ${formatBytes(node.diskTotal)}"
-                )
-                if (trafficLimitUsage != null) {
-                    Spacer(modifier = Modifier.height(6.dp))
-                    UsageBar(
-                            label =
-                                    "${stringResource(R.string.node_detail_traffic_limit)} · ${formatTrafficLimitTypeLabel(trafficLimitUsage.type)}",
-                            percent = trafficLimitUsage.usagePercent,
-                            detail = formatTrafficLimitDetail(trafficLimitUsage)
-                    )
-                }
-                Spacer(modifier = Modifier.height(8.dp))
-                HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f))
-                Spacer(modifier = Modifier.height(8.dp))
-                InfoRow(
-                        stringResource(R.string.node_detail_net_traffic),
-                        "↑ ${formatBytes(node.netTotalUp)}  ↓ ${formatBytes(node.netTotalDown)}"
-                )
-                InfoRow(
-                        stringResource(R.string.node_detail_load),
-                        "%.2f / %.2f / %.2f".format(node.load1, node.load5, node.load15)
-                )
-                InfoRow(stringResource(R.string.node_detail_uptime), formatUptime(node.uptime))
+                PlatformInfo(node)
+                InfoDivider()
+                CpuInfo(node)
+                ResourceBars(node, trafficLimitUsage, 6.dp)
+                InfoDivider()
+                ActivityInfo(node)
             }
         }
     }
+}
+
+@Composable
+private fun PlatformInfo(node: Node) {
+    if (node.os.isNotBlank()) InfoRow(stringResource(R.string.node_detail_os), node.os)
+    if (node.kernelVersion.isNotBlank()) InfoRow(stringResource(R.string.node_detail_kernel), node.kernelVersion)
+    if (node.arch.isNotBlank()) {
+        val platform = listOf(node.virtualization, node.arch).filter(String::isNotBlank).joinToString(" / ")
+        InfoRow(stringResource(R.string.node_detail_platform), platform)
+    }
+}
+
+@Composable
+private fun CpuInfo(node: Node) {
+    val cores = if (node.cpuCores >= 0) "${node.cpuCores} ${stringResource(R.string.node_detail_cores)}" else ""
+    val cpu = when {
+        node.cpuName.isBlank() -> cores
+        cores.isBlank() -> node.cpuName
+        else -> "${node.cpuName} ($cores)"
+    }
+    if (cpu.isNotBlank()) InfoRow(stringResource(R.string.node_detail_cpu), cpu)
+}
+
+@Composable
+private fun ActivityInfo(node: Node, loadFirst: Boolean = false) {
+    val load = if (node.load1 >= 0 && node.load5 >= 0 && node.load15 >= 0) {
+        "%.2f / %.2f / %.2f".format(node.load1, node.load5, node.load15)
+    } else null
+    if (loadFirst && load != null) InfoRow(stringResource(R.string.node_detail_load), load)
+    if (node.netTotalUp >= 0 || node.netTotalDown >= 0) {
+        val up = node.netTotalUp.takeIf { it >= 0 }?.let(::formatBytes) ?: "—"
+        val down = node.netTotalDown.takeIf { it >= 0 }?.let(::formatBytes) ?: "—"
+        InfoRow(stringResource(R.string.node_detail_net_traffic), "↑ $up  ↓ $down")
+    }
+    if (!loadFirst && load != null) InfoRow(stringResource(R.string.node_detail_load), load)
+    if (node.uptime >= 0) InfoRow(stringResource(R.string.node_detail_uptime), formatUptime(node.uptime))
+}
+
+@Composable
+private fun ResourceBars(node: Node, limit: TrafficLimitUsage?, spacing: Dp) {
+    Column(verticalArrangement = Arrangement.spacedBy(spacing)) {
+        if (node.cpuUsage >= 0) {
+            UsageBar(stringResource(R.string.node_detail_cpu_usage), node.cpuUsage, "%.1f%%".format(node.cpuUsage))
+        }
+        CapacityBar(stringResource(R.string.node_detail_ram), node.memUsed, node.memTotal)
+        if (node.swapTotal > 0) CapacityBar("Swap", node.swapUsed, node.swapTotal)
+        CapacityBar(stringResource(R.string.node_detail_disk), node.diskUsed, node.diskTotal)
+        if (limit != null) {
+            UsageBar(
+                    label = "${stringResource(R.string.node_detail_traffic_limit)} · ${formatTrafficLimitTypeLabel(limit.type)}",
+                    percent = limit.usagePercent,
+                    detail = formatTrafficLimitDetail(limit)
+            )
+        }
+    }
+}
+
+@Composable
+private fun CapacityBar(label: String, used: Long, total: Long) {
+    if (used < 0 || total < 0) return
+    val percent = if (total > 0) used.toDouble() / total * 100 else 0.0
+    UsageBar(label, percent, "${formatBytes(used)} / ${formatBytes(total)}")
+}
+
+@Composable
+private fun InfoDivider() {
+    Spacer(modifier = Modifier.height(8.dp))
+    HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f))
+    Spacer(modifier = Modifier.height(8.dp))
 }
 
 @Composable

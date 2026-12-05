@@ -23,7 +23,10 @@ object NodeDetailContract {
 
     data class PingChartData(
             val values: List<Double> = emptyList(),
-            val times: List<String> = emptyList()
+            val times: List<String> = emptyList(),
+            val label: String = "",
+            val latest: Double? = null,
+            val loss: Double? = null
     )
 
     data class State(
@@ -38,8 +41,26 @@ object NodeDetailContract {
             val isLoadRecordsLoading: Boolean = false,
             val isPingRecordsLoading: Boolean = false,
             val error: String? = null,
-            val authType: AuthType = AuthType.PASSWORD
+            val authType: AuthType = AuthType.PASSWORD,
+            val isCfMonitor: Boolean = false,
+            val cfHistory: CfHistory = CfHistory()
     ) : UiState
+
+    data class CfHistory(
+            val cpu: HistorySeries = HistorySeries(),
+            val ram: HistorySeries = HistorySeries(),
+            val netIn: HistorySeries = HistorySeries(),
+            val netOut: HistorySeries = HistorySeries(),
+            val tcp: HistorySeries = HistorySeries(),
+            val udp: HistorySeries = HistorySeries(),
+            val processes: HistorySeries = HistorySeries(),
+            val ping: List<PingChartData> = emptyList()
+    )
+
+    data class HistorySeries(
+            val values: List<Double> = emptyList(),
+            val times: List<String> = emptyList()
+    )
 
     sealed interface Event : UiEvent {
         data object Refresh : Event

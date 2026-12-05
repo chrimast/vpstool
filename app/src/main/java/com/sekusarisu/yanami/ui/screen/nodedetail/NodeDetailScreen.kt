@@ -140,7 +140,7 @@ class NodeDetailScreen(private val uuid: String) : Screen {
                                                     )
                                             )
                                         },
-                                        enabled = isOnline && state.authType != AuthType.GUEST
+                                        enabled = isOnline && (state.isCfMonitor || state.authType != AuthType.GUEST)
                                 ) {
                                     Icon(
                                             imageVector = Icons.Filled.Terminal,

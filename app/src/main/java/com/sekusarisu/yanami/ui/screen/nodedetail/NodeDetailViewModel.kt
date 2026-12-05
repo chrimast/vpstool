@@ -3,13 +3,18 @@ package com.sekusarisu.yanami.ui.screen.nodedetail
 import android.content.Context
 import cafe.adriel.voyager.core.model.screenModelScope
 import com.sekusarisu.yanami.R
+import com.sekusarisu.yanami.data.remote.CfPanelSample
+import com.sekusarisu.yanami.data.remote.PublicMonitorNode
 import com.sekusarisu.yanami.data.remote.SessionManager
+import com.sekusarisu.yanami.data.remote.toPanelNode
+import com.sekusarisu.yanami.data.remote.toPanelSample
 import com.sekusarisu.yanami.data.remote.dto.NodeStatusDto
 import com.sekusarisu.yanami.domain.model.AuthType
 import com.sekusarisu.yanami.domain.model.LoadRecord
 import com.sekusarisu.yanami.domain.model.Node
 import com.sekusarisu.yanami.domain.model.PingRecord
 import com.sekusarisu.yanami.domain.model.ServerInstance
+import com.sekusarisu.yanami.domain.model.ServerType
 import com.sekusarisu.yanami.domain.repository.NodeRepository
 import com.sekusarisu.yanami.domain.repository.Requires2FAException
 import com.sekusarisu.yanami.domain.repository.ServerRepository
@@ -17,6 +22,7 @@ import com.sekusarisu.yanami.domain.repository.SessionExpiredException
 import com.sekusarisu.yanami.mvi.MviViewModel
 import com.sekusarisu.yanami.ui.screen.isSessionAuthError
 import com.sekusarisu.yanami.ui.screen.isTwoFaHint
+import com.sekusarisu.yanami.ui.screen.server.CfPanelSession
 import java.time.Instant
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Job
@@ -34,6 +40,7 @@ class NodeDetailViewModel(
                 NodeDetailContract.State()
         ) {
 
+        private var detailLoadJob: Job? = null
         private var wsJob: Job? = null
         private var resumeStreamingJob: Job? = null
         private var seedFetchJob: Job? = null
@@ -80,6 +87,7 @@ class NodeDetailViewModel(
                         is NodeDetailContract.Event.Refresh -> loadNodeDetail()
                         is NodeDetailContract.Event.Retry -> loadNodeDetail()
                         is NodeDetailContract.Event.LoadHoursChanged -> {
+                                if (currentState.isCfMonitor) return
                                 val switchingToRealtime = event.hours == 0
                                 seedFetchJob?.cancel()
                                 if (switchingToRealtime) {
@@ -110,6 +118,7 @@ class NodeDetailViewModel(
                                 }
                         }
                         is NodeDetailContract.Event.PingHoursChanged -> {
+                                if (currentState.isCfMonitor) return
                                 setState {
                                         copy(
                                                 selectedPingHours = event.hours,
@@ -123,8 +132,13 @@ class NodeDetailViewModel(
 
         /** 加载节点详情：基本信息 + 负载记录 + Ping 记录 */
         private fun loadNodeDetail() {
+                detailLoadJob?.cancel()
+                seedFetchJob?.cancel()
+                resumeStreamingJob?.cancel()
+                wsJob?.cancel()
+                wsJob = null
                 setState { copy(isLoading = true, error = null) }
-                screenModelScope.launch {
+                detailLoadJob = screenModelScope.launch {
                         var activeServerId: Long? = null
                         var activeRequires2fa = false
                         var activeAuthType = AuthType.PASSWORD
@@ -136,6 +150,11 @@ class NodeDetailViewModel(
                                                                 R.string.error_no_server_selected
                                                         )
                                                 )
+                                if (server.serverType == ServerType.CF_MONITOR) {
+                                        activeStreamServerId = null
+                                        loadCfDetail(server)
+                                        return@launch
+                                }
                                 activeServerId = server.id
                                 activeRequires2fa = server.requires2fa
                                 activeAuthType = server.authType
@@ -160,7 +179,8 @@ class NodeDetailViewModel(
                                                 error = null,
                                                 isLoadRecordsLoading = selectedLoadHours > 0,
                                                 isPingRecordsLoading = true,
-                                                authType = server.authType
+                                                authType = server.authType,
+                                                isCfMonitor = false
                                         )
                                 }
                                 activeStreamServerId = server.id
@@ -186,6 +206,8 @@ class NodeDetailViewModel(
 
                                 // 启动复用的 WebSocket 获取实时状态和历史记录
                                 startWebSocket()
+                        } catch (e: CancellationException) {
+                                throw e
                         } catch (e: Exception) {
                                 if (activeServerId != null &&
                                                 handleSessionExpired(
@@ -211,9 +233,74 @@ class NodeDetailViewModel(
                 }
         }
 
+        private suspend fun loadCfDetail(server: ServerInstance) {
+                val snapshot = CfPanelSession.read(server) { api ->
+                        api.nodes(CfPanelSession::verify).firstOrNull { it.id == uuid }
+                } ?: throw IllegalStateException(context.getString(R.string.node_detail_not_found))
+                setState {
+                        copy(
+                                node = snapshot.toPanelNode(),
+                                isCfMonitor = true,
+                                isLoading = false,
+                                isLoadRecordsLoading = true,
+                                isPingRecordsLoading = true,
+                                cfHistory = buildCfHistory(snapshot, emptyList())
+                        )
+                }
+                try {
+                        val samples = CfPanelSession.read(server) { api ->
+                                api.history(uuid, CfPanelSession::verify).map { it.toPanelSample() }
+                        }
+                        setState { copy(cfHistory = buildCfHistory(snapshot, samples)) }
+                } catch (e: CancellationException) {
+                        throw e
+                } catch (e: Exception) {
+                        sendEffect(NodeDetailContract.Effect.ShowToast(
+                                context.getString(R.string.node_detail_records_failed, e.message)
+                        ))
+                }
+                setState { copy(isLoadRecordsLoading = false, isPingRecordsLoading = false) }
+        }
+
+        private fun buildCfHistory(
+                snapshot: PublicMonitorNode,
+                samples: List<CfPanelSample>
+        ): NodeDetailContract.CfHistory {
+                fun series(read: (CfPanelSample) -> Double?): NodeDetailContract.HistorySeries {
+                        val points = samples.mapNotNull { sample -> read(sample)?.let { sample.time.toString() to it } }
+                        return NodeDetailContract.HistorySeries(points.map { it.second }, points.map { it.first })
+                }
+                val routeKeys = (snapshot.latency.keys + samples.flatMap { it.latency.keys }).distinct()
+                return NodeDetailContract.CfHistory(
+                        cpu = series { it.cpu },
+                        ram = series { it.ramPercent },
+                        netIn = series { it.netIn },
+                        netOut = series { it.netOut },
+                        tcp = series { it.tcp?.toDouble() },
+                        udp = series { it.udp?.toDouble() },
+                        processes = series { it.processes?.toDouble() },
+                        ping = routeKeys.mapNotNull { key ->
+                                val history = series { it.latency[key]?.ping?.value }
+                                val latestRoute = snapshot.latency[key]
+                                        ?: samples.asReversed().firstNotNullOfOrNull { it.latency[key] }
+                                val loss = latestRoute?.loss?.value
+                                val latest = latestRoute?.ping?.value
+                                if (history.values.isEmpty() && latest == null && loss == null) return@mapNotNull null
+                                NodeDetailContract.PingChartData(
+                                        values = history.values,
+                                        times = history.times,
+                                        label = latestRoute?.label ?: key.uppercase(),
+                                        latest = latest,
+                                        loss = loss
+                                )
+                        }
+                )
+        }
+
         /** 调用 common:getNodeRecentStatus 获取最近 1 分钟未降采样数据，用作实时图表 seed */
         private suspend fun fetchRecentAsSeed(): List<LoadRecord> {
                 val server = serverRepository.getActive() ?: return emptyList()
+                if (server.serverType != ServerType.KOMARI) return emptyList()
                 val sessionToken = sessionManager.getSessionToken() ?: return emptyList()
                 return try {
                         nodeRepository.getNodeRecentStatus(server.baseUrl, sessionToken, uuid)
@@ -223,7 +310,7 @@ class NodeDetailViewModel(
         }
 
         private fun startWebSocket() {
-                if (!isScreenStarted) return
+                if (!isScreenStarted || currentState.isCfMonitor) return
                 wsJob?.cancel()
                 val currentStateSnapshot = currentState
                 currentStateSnapshot.node ?: return
@@ -235,6 +322,7 @@ class NodeDetailViewModel(
                                         null
                                  try {
                                          val server = serverRepository.getActive() ?: return@launch
+                                         if (server.serverType != ServerType.KOMARI) return@launch
                                          activeServer = server
                                         val sessionToken = ensureSession(server)
 

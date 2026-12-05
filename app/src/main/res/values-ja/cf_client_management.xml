@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cf_client_billing_free">無料</string>
+    <string name="cf_client_billing_price">料金：%1$s%2$s</string>
+    <string name="cf_client_billing_cycle">請求サイクル</string>
+    <string name="cf_client_traffic_limit_gb">通信量上限（GB）</string>
+</resources>

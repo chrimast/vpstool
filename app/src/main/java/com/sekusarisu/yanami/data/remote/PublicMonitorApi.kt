@@ -25,8 +25,22 @@ import okhttp3.Request
 internal data class PublicMonitorMetrics(
     val cpu: Double? = null,
     val memory: Double? = null,
-    val disk: Double? = null
+    val disk: Double? = null,
+    val ram: MonitorCapacity? = null,
+    val storage: MonitorCapacity? = null,
+    val swap: MonitorCapacity? = null,
+    val netIn: Double? = null,
+    val netOut: Double? = null,
+    val received: Long? = null,
+    val sent: Long? = null,
+    val tcp: Int? = null,
+    val udp: Int? = null,
+    val processes: Int? = null
 )
+
+internal data class MonitorCapacity(val used: Long, val total: Long) {
+    val percent: Double get() = used.toDouble() / total * 100
+}
 
 internal data class PublicMonitorNode(
     val id: String,
@@ -36,7 +50,16 @@ internal data class PublicMonitorNode(
     val online: Boolean,
     val metrics: PublicMonitorMetrics,
     val latency: Map<String, PublicLatencyRoute> = emptyMap(),
-    val latencyHistoryEnabled: Boolean = false
+    val latencyHistoryEnabled: Boolean = false,
+    val group: String = "",
+    val cpuName: String = "",
+    val cpuCores: Int? = null,
+    val arch: String = "",
+    val kernel: String = "",
+    val gpu: String = "",
+    val uptime: Long? = null,
+    val load: List<Double> = emptyList(),
+    val expiresOn: String? = null
 )
 
 internal enum class PublicProbeState { MISSING, TIMEOUT, VALUE }
@@ -89,7 +112,7 @@ internal class PublicMonitorApi(
             data.getValueOrFail("servers").array().map { entry ->
                 val node = entry.obj()
                 val updated = node["last_updated"]?.text()?.toLongOrNull() ?: 0L
-                node.toNode(node.requiredText("id"), updated > 0 && updated > cutoff, node.flatMetrics()).copy(
+                node.toNode(node.requiredText("id"), updated, cutoff, config).copy(
                     latency = node.latencyRoutes(config, historyEnabled),
                     latencyHistoryEnabled = historyEnabled
                 )
@@ -219,26 +242,69 @@ private fun JsonObject.getValueOrFail(key: String): JsonElement = this[key] ?: i
 private fun JsonObject.requiredText(key: String): String = this[key]?.text()?.takeIf { it.isNotBlank() } ?: invalidResponse()
 private fun JsonObject.number(key: String): Double? = this[key]?.text()?.toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0 }
 
-private fun JsonObject.ratio(usedKey: String, totalKey: String): Double? {
-    val used = number(usedKey) ?: return null
-    val total = number(totalKey)?.takeIf { it > 0 } ?: return null
-    return (used / total * 100).takeIf { it.isFinite() }
+private fun JsonObject.nonNegativeLong(key: String): Long? {
+    val text = this[key]?.text() ?: return null
+    text.toLongOrNull()?.let { return it.takeIf { value -> value >= 0 } }
+    // D1 REAL columns may encode byte counts with a decimal point.
+    return number(key)?.takeIf { it < Long.MAX_VALUE.toDouble() }?.toLong()
 }
 
-private fun JsonObject.flatMetrics() = PublicMonitorMetrics(
-    cpu = number("cpu"),
-    memory = ratio("ram_used", "ram_total"),
-    disk = ratio("disk_used", "disk_total")
-)
+private fun JsonObject.count(key: String): Int? =
+    nonNegativeLong(key)?.takeIf { it <= Int.MAX_VALUE }?.toInt()
 
-private fun JsonObject.toNode(id: String, online: Boolean, metrics: PublicMonitorMetrics) = PublicMonitorNode(
-    id = id,
-    name = this["name"]?.text()?.takeIf { it.isNotBlank() } ?: id,
-    region = this["region"]?.text().orEmpty(),
-    os = this["os"]?.text().orEmpty(),
-    online = online,
-    metrics = metrics
-)
+private fun JsonObject.capacity(prefix: String): MonitorCapacity? {
+    val used = nonNegativeLong("${prefix}_used") ?: return null
+    val total = nonNegativeLong("${prefix}_total")?.takeIf { it > 0 } ?: return null
+    return MonitorCapacity(used, total)
+}
+
+private fun JsonObject.flatMetrics(): PublicMonitorMetrics {
+    val ram = capacity("ram")
+    val disk = capacity("disk")
+    return PublicMonitorMetrics(
+        cpu = number("cpu"),
+        memory = ram?.percent,
+        disk = disk?.percent,
+        ram = ram,
+        storage = disk,
+        swap = capacity("swap"),
+        netIn = number("net_in_speed"),
+        netOut = number("net_out_speed"),
+        received = nonNegativeLong("net_rx"),
+        sent = nonNegativeLong("net_tx"),
+        tcp = count("tcp_conn"),
+        udp = count("udp_conn"),
+        processes = count("processes")
+    )
+}
+
+private fun JsonObject.toNode(id: String, updated: Long, cutoff: Long, config: JsonObject?): PublicMonitorNode {
+    val bootTime = this["boot_time"]?.text()?.let { value ->
+        value.toLongOrNull()?.let { if (it in 1..9_999_999_999) it * 1000 else it }
+            ?: runCatching { Instant.parse(value).toEpochMilli() }.getOrNull()
+    }
+    val load = this["load_avg"]?.text()?.trim()?.split(Regex("\\s+"))
+        ?.takeIf { it.size == 3 }
+        ?.mapNotNull { it.toDoubleOrNull()?.takeIf { number -> number.isFinite() && number >= 0 } }
+        ?.takeIf { it.size == 3 }.orEmpty()
+    return PublicMonitorNode(
+        id = id,
+        name = this["name"]?.text()?.takeIf { it.isNotBlank() } ?: id,
+        region = this["region"]?.text().orEmpty(),
+        os = string("os").orEmpty(),
+        online = updated > 0 && updated > cutoff,
+        metrics = flatMetrics(),
+        group = string("server_group").orEmpty(),
+        cpuName = string("cpu_info").orEmpty(),
+        cpuCores = count("cpu_cores")?.takeIf { it > 0 },
+        arch = string("arch").orEmpty(),
+        kernel = string("kernel_version").orEmpty(),
+        gpu = string("gpu_info").orEmpty(),
+        uptime = bootTime?.takeIf { it in 1..updated }?.let { (updated - it) / 1000 },
+        load = load,
+        expiresOn = string("expire_date")?.takeUnless { config?.get("show_expire") == JsonPrimitive(false) }
+    )
+}
 
 private fun JsonObject?.probe(key: String, loss: Boolean = false): PublicProbeValue {
     val raw = this?.get(key)

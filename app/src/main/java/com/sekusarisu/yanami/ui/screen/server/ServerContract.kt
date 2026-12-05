@@ -18,7 +18,7 @@ object ServerContract {
 
     // ─── 添加实例 State ───
     data class AddState(
-            val serverType: ServerType = ServerType.KOMARI,
+            val serverType: ServerType? = null,
             val isLoading: Boolean = false,
             val name: String = "",
             val baseUrl: String = "https://",
@@ -41,7 +41,6 @@ object ServerContract {
         data class DeleteServer(val id: Long) : Event
 
         // 添加实例事件
-        data class UpdateServerType(val serverType: ServerType) : Event
         data class UpdateName(val name: String) : Event
         data class UpdateBaseUrl(val url: String) : Event
         data class UpdateUsername(val username: String) : Event
@@ -59,7 +58,15 @@ object ServerContract {
         data object NavigateToAddServer : Effect
         data object NavigateBack : Effect
         data class ServerSaved(val server: ServerInstance) : Effect
-        data object ServerUpdated : Effect
+        data class ServerUpdated(val openPanel: ServerInstance? = null) : Effect
         data class OpenPanel(val server: ServerInstance) : Effect
     }
+}
+
+internal val cfAppPasswordFormat = Regex("[0-9a-f]{64}")
+
+internal fun ServerContract.AddState.hasRequiredCredentials(): Boolean = when (authType) {
+    AuthType.GUEST -> true
+    AuthType.API_KEY -> apiKey.isNotBlank()
+    AuthType.PASSWORD -> username.isNotBlank() && password.isNotBlank()
 }

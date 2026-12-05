@@ -23,10 +23,10 @@ object NodeListContract {
             val onlineCount: Int = 0,
             val offlineCount: Int = 0,
             val totalCount: Int = 0,
-            val totalNetIn: Long = 0,
-            val totalNetOut: Long = 0,
-            val totalTrafficUp: Long = 0,
-            val totalTrafficDown: Long = 0,
+            val totalNetIn: Long? = 0,
+            val totalNetOut: Long? = 0,
+            val totalTrafficUp: Long? = 0,
+            val totalTrafficDown: Long? = 0,
             val serverName: String = "",
             val isAllExpanded: Boolean = true
     ) : UiState

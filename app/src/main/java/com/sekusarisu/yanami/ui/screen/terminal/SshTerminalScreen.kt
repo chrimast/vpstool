@@ -1,6 +1,9 @@
 package com.sekusarisu.yanami.ui.screen.terminal
 
+import android.view.WindowManager
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,6 +33,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -45,6 +49,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import cafe.adriel.voyager.core.screen.Screen
 import cafe.adriel.voyager.koin.koinScreenModel
 import cafe.adriel.voyager.navigator.LocalNavigator
@@ -74,6 +81,31 @@ class SshTerminalScreen(private val uuid: String, private val nodeName: String) 
                             Toast.makeText(context, effect.message, Toast.LENGTH_SHORT).show()
                 }
             }
+        }
+
+        val disconnect = { viewModel.onEvent(SshTerminalContract.Event.Disconnect) }
+        BackHandler(enabled = state.isCfTerminal, onBack = disconnect)
+        if (state.isCfTerminal) {
+            val lifecycle = LocalLifecycleOwner.current.lifecycle
+            val window = LocalActivity.current?.window
+            DisposableEffect(lifecycle, window) {
+                val flag = WindowManager.LayoutParams.FLAG_SECURE
+                val alreadySecure = window?.attributes?.flags?.and(flag) == flag
+                window?.addFlags(flag)
+                val observer = LifecycleEventObserver { _, event ->
+                    if (event == Lifecycle.Event.ON_STOP) viewModel.stopCfTerminal()
+                }
+                lifecycle.addObserver(observer)
+                onDispose {
+                    lifecycle.removeObserver(observer)
+                    if (!alreadySecure) window?.clearFlags(flag)
+                }
+            }
+        }
+        val connectionError = when {
+            state.cfCleanupFailed -> stringResource(R.string.monitor_terminal_cleanup_failed)
+            state.cfError != null -> stringResource(state.cfError!!)
+            else -> state.error
         }
 
         if (state.needsTerminalCode) {
@@ -136,7 +168,7 @@ class SshTerminalScreen(private val uuid: String, private val nodeName: String) 
                                                     when {
                                                         state.isConnecting -> "正在连接…"
                                                         state.isConnected -> "已连接"
-                                                        state.error != null -> "连接失败"
+                                                        connectionError != null -> "连接失败"
                                                         else -> "SSH 终端"
                                                     },
                                             style = MaterialTheme.typography.labelSmall,
@@ -145,7 +177,7 @@ class SshTerminalScreen(private val uuid: String, private val nodeName: String) 
                                 }
                             },
                             navigationIcon = {
-                                IconButton(onClick = soundClick { navigator.pop() }) {
+                                IconButton(onClick = soundClick { if (state.isCfTerminal) disconnect() else navigator.pop() }) {
                                     Icon(
                                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                                             contentDescription = stringResource(R.string.action_back)
@@ -164,7 +196,7 @@ class SshTerminalScreen(private val uuid: String, private val nodeName: String) 
                                 }
                                 IconButton(
                                         onClick = soundClick { showRebootDialog = true },
-                                        enabled = state.isConnected
+                                        enabled = state.isConnected && !state.isCfTerminal
                                 ) {
                                     Icon(
                                             imageVector = Icons.Filled.RestartAlt,
@@ -220,7 +252,7 @@ class SshTerminalScreen(private val uuid: String, private val nodeName: String) 
                             }
                         }
 
-                        if (!state.isConnecting && state.error != null) {
+                        if (!state.isConnecting && connectionError != null) {
                             Box(
                                     modifier =
                                             Modifier.fillMaxSize()
@@ -238,12 +270,12 @@ class SshTerminalScreen(private val uuid: String, private val nodeName: String) 
                                     )
                                     Spacer(modifier = Modifier.height(8.dp))
                                     Text(
-                                            state.error!!,
+                                            connectionError,
                                             color = Color.LightGray,
                                             style = MaterialTheme.typography.bodySmall
                                     )
                                     Spacer(modifier = Modifier.height(16.dp))
-                                    TextButton(onClick = soundClick { navigator.pop() }) {
+                                    TextButton(onClick = soundClick { if (state.isCfTerminal) disconnect() else navigator.pop() }) {
                                         Text("返回", color = Color.White)
                                     }
                                 }
@@ -338,7 +370,7 @@ class SshTerminalScreen(private val uuid: String, private val nodeName: String) 
                     confirmButton = {
                         TextButton(onClick = soundClick {
                             showDisconnectDialog = false
-                            viewModel.sendInput(byteArrayOf(4))
+                            if (state.isCfTerminal) disconnect() else viewModel.sendInput(byteArrayOf(4))
                         }) {
                             Text(stringResource(R.string.action_confirm))
                         }

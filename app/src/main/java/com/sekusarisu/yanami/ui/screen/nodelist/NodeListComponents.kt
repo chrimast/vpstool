@@ -75,10 +75,10 @@ internal fun OverviewCard(
         onlineCount: Int,
         offlineCount: Int,
         totalCount: Int,
-        totalNetIn: Long,
-        totalNetOut: Long,
-        totalTrafficUp: Long,
-        totalTrafficDown: Long,
+        totalNetIn: Long?,
+        totalNetOut: Long?,
+        totalTrafficUp: Long?,
+        totalTrafficDown: Long?,
         statusFilter: NodeListContract.StatusFilter = NodeListContract.StatusFilter.ALL,
         onStatusFilterSelected: (NodeListContract.StatusFilter) -> Unit = {}
 ) {
@@ -121,14 +121,14 @@ internal fun OverviewCard(
                 )
                 OverviewMetricItem(
                         label = stringResource(R.string.node_net_speed),
-                        primaryText = "↑ ${formatSpeed(totalNetOut)}",
-                        secondaryText = "↓ ${formatSpeed(totalNetIn)}",
+                        primaryText = "↑ ${totalNetOut?.let(::formatSpeed) ?: "—"}",
+                        secondaryText = "↓ ${totalNetIn?.let(::formatSpeed) ?: "—"}",
                         modifier = Modifier.weight(1.35f)
                 )
                 OverviewMetricItem(
                         label = stringResource(R.string.node_net_traffic),
-                        primaryText = "↑ ${formatBytes(totalTrafficUp)}",
-                        secondaryText = "↓ ${formatBytes(totalTrafficDown)}",
+                        primaryText = "↑ ${totalTrafficUp?.let(::formatBytes) ?: "—"}",
+                        secondaryText = "↓ ${totalTrafficDown?.let(::formatBytes) ?: "—"}",
                         modifier = Modifier.weight(1.55f)
                 )
             }
@@ -175,13 +175,13 @@ internal fun OverviewCard(
                 ) {
                     OverviewMetricItem(
                             label = stringResource(R.string.node_net_speed),
-                            primaryText = "↑ ${formatSpeed(totalNetOut)}",
-                            secondaryText = "↓ ${formatSpeed(totalNetIn)}"
+                            primaryText = "↑ ${totalNetOut?.let(::formatSpeed) ?: "—"}",
+                            secondaryText = "↓ ${totalNetIn?.let(::formatSpeed) ?: "—"}"
                     )
                     OverviewMetricItem(
                             label = stringResource(R.string.node_net_traffic),
-                            primaryText = "↑ ${formatBytes(totalTrafficUp)}",
-                            secondaryText = "↓ ${formatBytes(totalTrafficDown)}"
+                            primaryText = "↑ ${totalTrafficUp?.let(::formatBytes) ?: "—"}",
+                            secondaryText = "↓ ${totalTrafficDown?.let(::formatBytes) ?: "—"}"
                     )
                 }
             }

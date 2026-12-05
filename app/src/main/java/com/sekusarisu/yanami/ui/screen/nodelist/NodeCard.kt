@@ -59,7 +59,7 @@ fun NodeCard(node: Node, onClick: () -> Unit, isExpanded: Boolean, modifier: Mod
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
                 )
-                if (node.isOnline) {
+                if (node.isOnline && node.uptime >= 0) {
                     Spacer(modifier = Modifier.width(6.dp))
                     UptimeBadge(uptime = node.uptime)
                     Spacer(modifier = Modifier.width(6.dp))
@@ -95,13 +95,13 @@ fun NodeCard(node: Node, onClick: () -> Unit, isExpanded: Boolean, modifier: Mod
                             if (node.memTotal > 0) {
                                 node.memUsed.toDouble() / node.memTotal * 100
                             } else {
-                                0.0
+                                node.memTotal.toDouble().coerceAtMost(0.0)
                             }
                     val diskPercent =
                             if (node.diskTotal > 0) {
                                 node.diskUsed.toDouble() / node.diskTotal * 100
                             } else {
-                                0.0
+                                node.diskTotal.toDouble().coerceAtMost(0.0)
                             }
                     val trafficLimitUsage = node.calculateTrafficLimitUsage()
 
@@ -110,24 +110,30 @@ fun NodeCard(node: Node, onClick: () -> Unit, isExpanded: Boolean, modifier: Mod
                             horizontalArrangement = Arrangement.SpaceEvenly,
                             verticalAlignment = Alignment.Top
                     ) {
-                        CircularUsageIndicator(
-                                label = "CPU",
-                                percent = node.cpuUsage,
-                                detail = "${node.cpuCores} Core",
-                                progressColor = getUsageColor(node.cpuUsage)
-                        )
-                        CircularUsageIndicator(
-                                label = "RAM",
-                                percent = memPercent,
-                                detail = formatBytes(node.memTotal),
-                                progressColor = getUsageColor(memPercent)
-                        )
-                        CircularUsageIndicator(
-                                label = "DISK",
-                                percent = diskPercent,
-                                detail = formatBytes(node.diskTotal),
-                                progressColor = getUsageColor(diskPercent)
-                        )
+                        if (node.cpuUsage >= 0) {
+                            CircularUsageIndicator(
+                                    label = "CPU",
+                                    percent = node.cpuUsage,
+                                    detail = if (node.cpuCores >= 0) "${node.cpuCores} Core" else "",
+                                    progressColor = getUsageColor(node.cpuUsage)
+                            )
+                        }
+                        if (memPercent >= 0) {
+                            CircularUsageIndicator(
+                                    label = "RAM",
+                                    percent = memPercent,
+                                    detail = formatBytes(node.memTotal),
+                                    progressColor = getUsageColor(memPercent)
+                            )
+                        }
+                        if (diskPercent >= 0) {
+                            CircularUsageIndicator(
+                                    label = "DISK",
+                                    percent = diskPercent,
+                                    detail = formatBytes(node.diskTotal),
+                                    progressColor = getUsageColor(diskPercent)
+                            )
+                        }
                         if (trafficLimitUsage != null) {
                             TrafficLimitMiniIndicator(
                                     usage = trafficLimitUsage,
@@ -151,7 +157,7 @@ fun NodeCard(node: Node, onClick: () -> Unit, isExpanded: Boolean, modifier: Mod
                                     tint = MaterialTheme.colorScheme.primary
                             )
                             Text(
-                                    text = formatSpeed(node.netOut),
+                                    text = if (node.netOut >= 0) formatSpeed(node.netOut) else "—",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -163,7 +169,7 @@ fun NodeCard(node: Node, onClick: () -> Unit, isExpanded: Boolean, modifier: Mod
                                     tint = MaterialTheme.colorScheme.secondary
                             )
                             Text(
-                                    text = formatSpeed(node.netIn),
+                                    text = if (node.netIn >= 0) formatSpeed(node.netIn) else "—",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -175,13 +181,13 @@ fun NodeCard(node: Node, onClick: () -> Unit, isExpanded: Boolean, modifier: Mod
                         ) {
                             Row(verticalAlignment = Alignment.Bottom) {
                                 Text(
-                                        text = "↑ ${formatBytes(node.netTotalUp)}",
+                                        text = "↑ ${if (node.netTotalUp >= 0) formatBytes(node.netTotalUp) else "—"}",
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                        text = "↓ ${formatBytes(node.netTotalDown)}",
+                                        text = "↓ ${if (node.netTotalDown >= 0) formatBytes(node.netTotalDown) else "—"}",
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )

@@ -3,9 +3,12 @@ package com.sekusarisu.yanami.ui.screen.client
 import android.content.Context
 import cafe.adriel.voyager.core.model.screenModelScope
 import com.sekusarisu.yanami.R
+import com.sekusarisu.yanami.data.remote.MonitorClient
+import com.sekusarisu.yanami.data.remote.PublicMonitorHttpException
 import com.sekusarisu.yanami.domain.model.AuthType
 import com.sekusarisu.yanami.domain.model.ManagedClientDraft
 import com.sekusarisu.yanami.domain.model.ServerInstance
+import com.sekusarisu.yanami.domain.model.ServerType
 import com.sekusarisu.yanami.domain.model.toDraft
 import com.sekusarisu.yanami.domain.repository.ClientRepository
 import com.sekusarisu.yanami.domain.repository.Requires2FAException
@@ -14,6 +17,8 @@ import com.sekusarisu.yanami.domain.repository.SessionExpiredException
 import com.sekusarisu.yanami.mvi.MviViewModel
 import com.sekusarisu.yanami.ui.screen.isSessionAuthError
 import com.sekusarisu.yanami.ui.screen.isTwoFaHint
+import com.sekusarisu.yanami.ui.screen.server.CfPanelSession
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 class ClientEditViewModel(
@@ -25,6 +30,9 @@ class ClientEditViewModel(
         MviViewModel<ClientEditContract.State, ClientEditContract.Event, ClientEditContract.Effect>(
                 ClientEditContract.State()
         ) {
+
+    private var loadedServerId: Long? = null
+    private var cfClient: MonitorClient? = null
 
     init {
         loadClient()
@@ -63,12 +71,26 @@ class ClientEditViewModel(
             var activeServerId: Long? = null
             var activeRequires2fa = false
             var activeAuthType = AuthType.PASSWORD
+            var isCfMonitor = false
             try {
                 val server =
                         serverRepository.getActive()
                                 ?: throw Exception(
                                         context.getString(R.string.error_no_server_selected)
                                 )
+                loadedServerId = server.id
+                isCfMonitor = server.serverType == ServerType.CF_MONITOR
+                cfClient = null
+                if (isCfMonitor) {
+                    val client = CfPanelSession.api(server, admin = true).admin.clients()
+                        .firstOrNull { it.id == uuid } ?: throw PublicMonitorHttpException(404)
+                    cfClient = client
+                    setState {
+                        copy(isLoading = false, isCfMonitor = true, clientName = client.name,
+                            draft = client.toClientDraft(), error = null)
+                    }
+                    return@launch
+                }
                 activeServerId = server.id
                 activeRequires2fa = server.requires2fa
                 activeAuthType = server.authType
@@ -86,10 +108,12 @@ class ClientEditViewModel(
                             isLoading = false,
                             clientName = client.name,
                             draft = client.toDraft(),
+                            isCfMonitor = false,
                             error = null
                     )
                 }
             } catch (e: Exception) {
+                if (e is CancellationException) throw e
                 if (activeServerId != null &&
                                 handleSessionExpired(
                                         activeServerId,
@@ -103,7 +127,7 @@ class ClientEditViewModel(
                 setState {
                     copy(
                             isLoading = false,
-                            error = context.getString(R.string.client_edit_load_failed, e.message)
+                            error = context.getString(R.string.client_edit_load_failed, if (isCfMonitor) context.cfClientError(e) else e.message)
                     )
                 }
             }
@@ -111,29 +135,43 @@ class ClientEditViewModel(
     }
 
     private fun saveClient() {
+        val form = currentState
+        if (form.isLoading || form.isSaving || form.error != null) return
         setState { copy(isSaving = true) }
         screenModelScope.launch {
             var activeServerId: Long? = null
             var activeRequires2fa = false
             var activeAuthType = AuthType.PASSWORD
+            var isCfMonitor = false
             try {
                 val server =
                         serverRepository.getActive()
                                 ?: throw Exception(
                                         context.getString(R.string.error_no_server_selected)
                                 )
-                activeServerId = server.id
-                activeRequires2fa = server.requires2fa
-                activeAuthType = server.authType
-                ensureAdminAccess(server)
-                val sessionToken = ensureSession(server)
-                clientRepository.updateClient(
+                isCfMonitor = server.serverType == ServerType.CF_MONITOR
+                check(server.id == loadedServerId && isCfMonitor == form.isCfMonitor) {
+                    context.getString(R.string.error_no_server_selected)
+                }
+                if (isCfMonitor) {
+                    val client = checkNotNull(cfClient)
+                    CfPanelSession.api(server, admin = true).admin.editManagedClient(
+                        client, form.draft
+                    )
+                } else {
+                    activeServerId = server.id
+                    activeRequires2fa = server.requires2fa
+                    activeAuthType = server.authType
+                    ensureAdminAccess(server)
+                    val sessionToken = ensureSession(server)
+                    clientRepository.updateClient(
                         baseUrl = server.baseUrl,
                         sessionToken = sessionToken,
                         authType = server.authType,
                         uuid = uuid,
-                        draft = currentState.draft
-                )
+                        draft = form.draft
+                    )
+                }
                 setState { copy(isSaving = false) }
                 sendEffect(
                         ClientEditContract.Effect.ShowToast(
@@ -142,6 +180,7 @@ class ClientEditViewModel(
                 )
                 sendEffect(ClientEditContract.Effect.NavigateBack)
             } catch (e: Exception) {
+                if (e is CancellationException) throw e
                 if (activeServerId != null &&
                                 handleSessionExpired(
                                         activeServerId,
@@ -155,7 +194,7 @@ class ClientEditViewModel(
                 setState { copy(isSaving = false) }
                 sendEffect(
                         ClientEditContract.Effect.ShowToast(
-                                context.getString(R.string.client_edit_save_failed, e.message)
+                                context.getString(R.string.client_edit_save_failed, if (isCfMonitor) context.cfClientError(e) else e.message)
                         )
                 )
             }

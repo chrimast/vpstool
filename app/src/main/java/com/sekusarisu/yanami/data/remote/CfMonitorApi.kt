@@ -5,6 +5,7 @@ import java.io.IOException
 import java.util.concurrent.atomic.AtomicReference
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -90,6 +91,7 @@ internal class CfMonitorApi(
         return monitor.withGlobalProof(base, verify, minimumRemainingMillis = 90_000) { proof, remaining ->
             val proofDeadline = remaining?.let { System.currentTimeMillis() + it }
             TerminalAccess(
+                readEnabled = { readTerminalEnabled(id, account) },
                 checkCanEnable = { MonitorTerminal.requireTimeForEnable(bearer) },
                 setEnabled = { enabled ->
                     MonitorTerminal.toggle(id, enabled) { body -> adminPost("admin/api/terminal", body, account, proof) }
@@ -99,7 +101,26 @@ internal class CfMonitorApi(
         }
     }
 
+    private suspend fun readTerminalEnabled(id: String, account: Session): Boolean {
+        val list = adminPost("admin/api", buildJsonObject {
+            put("action", "list")
+            put("refresh", true)
+        }, account)
+        val rows = list["servers"] as? JsonArray
+        if (list["success"] != JsonPrimitive(true) || rows == null) {
+            throw IOException("Invalid CF-Monitor client list")
+        }
+        val client = rows.filterIsInstance<JsonObject>().singleOrNull { it.text("id") == id }
+            ?: throw IOException("CF-Monitor terminal client not found")
+        return when (client.text("terminal_enabled")) {
+            "1", "true" -> true
+            "0", "false" -> false
+            else -> throw IOException("Missing CF-Monitor terminal enabled state")
+        }
+    }
+
     class TerminalAccess(
+        val readEnabled: suspend () -> Boolean,
         val checkCanEnable: () -> Unit,
         val setEnabled: suspend (Boolean) -> Unit,
         val connect: (WebSocketListener) -> MonitorTerminal.Connection

@@ -58,7 +58,8 @@ internal fun ClientCard(
         onDelete: () -> Unit,
         onMoveUp: () -> Unit,
         onMoveDown: () -> Unit,
-        modifier: Modifier = Modifier
+        modifier: Modifier = Modifier,
+        isCfMonitor: Boolean = false
 ) {
     val clipboard = LocalClipboardManager.current
     val context = LocalContext.current
@@ -164,7 +165,11 @@ internal fun ClientCard(
 
             Text(
                     text =
-                            if (client.price < 0) {
+                            if (isCfMonitor && client.price < 0) {
+                                stringResource(R.string.cf_client_billing_free)
+                            } else if (isCfMonitor) {
+                                stringResource(R.string.cf_client_billing_price, client.currency, client.price.billingText())
+                            } else if (client.price < 0) {
                                 stringResource(
                                         R.string.client_management_billing_free,
                                         client.billingCycle,

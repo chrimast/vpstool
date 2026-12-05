@@ -2,6 +2,7 @@ package com.sekusarisu.yanami
 
 import com.sekusarisu.yanami.data.remote.MonitorTerminal
 import com.sekusarisu.yanami.data.remote.MonitorTerminal.Status
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -10,6 +11,51 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class MonitorTerminalTest {
+    @Test fun alreadyEnabledTerminalIsLeftEnabled() = runBlocking {
+        val calls = mutableListOf<String>()
+        MonitorTerminal.withTemporaryEnable(
+            readEnabled = { calls.add("read"); true },
+            checkCanEnable = { fail("no enable needed") },
+            setEnabled = { fail("must not modify an already enabled terminal") },
+            onCleanupFailure = { fail("no cleanup needed") }
+        ) { calls.add("connect") }
+        assertEquals(listOf("read", "connect"), calls)
+    }
+
+    @Test fun failedEnableAcknowledgementStillRestoresDisabledState() = runBlocking {
+        val calls = mutableListOf<Boolean>()
+        val failure = runCatching {
+            MonitorTerminal.withTemporaryEnable(
+                readEnabled = { false },
+                checkCanEnable = {},
+                setEnabled = {
+                    calls.add(it)
+                    if (it) throw java.io.IOException("lost acknowledgement")
+                },
+                onCleanupFailure = { fail("cleanup succeeded") }
+            ) { fail("must not connect after a failed enable") }
+        }.exceptionOrNull()
+        assertTrue(failure is java.io.IOException)
+        assertEquals(listOf(true, false), calls)
+    }
+
+    @Test fun cancellationRestoresAFlagEnabledForTheSession() = runBlocking {
+        val calls = mutableListOf<Boolean>()
+        val started = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val task = launch {
+            MonitorTerminal.withTemporaryEnable(
+                readEnabled = { false },
+                checkCanEnable = {},
+                setEnabled = { kotlinx.coroutines.yield(); calls.add(it) },
+                onCleanupFailure = { fail("cleanup succeeded") }
+            ) { started.complete(Unit); kotlinx.coroutines.awaitCancellation() }
+        }
+        started.await()
+        task.cancel()
+        task.join()
+        assertEquals(listOf(true, false), calls)
+    }
+
     @Test fun toggleSendsOnlyNodeAndBooleanAndChecksServerAcknowledgement() = runBlocking {
         val writes = mutableListOf<String>()
         MonitorTerminal.toggle("node-1", true) { body ->

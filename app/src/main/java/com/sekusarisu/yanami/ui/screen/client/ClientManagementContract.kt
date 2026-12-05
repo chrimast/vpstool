@@ -8,6 +8,7 @@ import com.sekusarisu.yanami.mvi.UiState
 object ClientManagementContract {
 
     data class State(
+            val isCfMonitor: Boolean = false,
             val isLoading: Boolean = true,
             val isRefreshing: Boolean = false,
             val isReordering: Boolean = false,
@@ -19,6 +20,8 @@ object ClientManagementContract {
             val maskIpAddress: Boolean = true,
             val isSortMode: Boolean = false,
             val installCommandClient: ManagedClient? = null,
+            val isLoadingInstallCommand: Boolean = false,
+            val cfDeploymentSecret: String? = null,
             val pendingDeleteClient: ManagedClient? = null,
             val error: String? = null,
             val serverName: String = "",

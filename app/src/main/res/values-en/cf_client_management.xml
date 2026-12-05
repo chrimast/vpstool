@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cf_client_billing_free">Free</string>
+    <string name="cf_client_billing_price">Price: %1$s%2$s</string>
+    <string name="cf_client_billing_cycle">Billing cycle</string>
+    <string name="cf_client_traffic_limit_gb">Traffic limit (GB)</string>
+</resources>

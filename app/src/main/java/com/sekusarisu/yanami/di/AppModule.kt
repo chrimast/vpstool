@@ -7,6 +7,7 @@ import com.sekusarisu.yanami.data.local.MIGRATION_2_3
 import com.sekusarisu.yanami.data.local.MIGRATION_3_4
 import com.sekusarisu.yanami.data.local.MIGRATION_4_6
 import com.sekusarisu.yanami.data.local.MIGRATION_5_6
+import com.sekusarisu.yanami.data.local.MIGRATION_6_7
 import com.sekusarisu.yanami.data.local.YanamiDatabase
 import com.sekusarisu.yanami.data.local.crypto.CryptoManager
 import com.sekusarisu.yanami.data.local.preferences.UserPreferencesRepository
@@ -84,7 +85,7 @@ val appModule = module {
     // ─── Database ───
     single {
         Room.databaseBuilder(androidContext(), YanamiDatabase::class.java, "yanami_database")
-                .addMigrations(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_6, MIGRATION_5_6)
+                .addMigrations(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_6, MIGRATION_5_6, MIGRATION_6_7)
                 .build()
     }
 

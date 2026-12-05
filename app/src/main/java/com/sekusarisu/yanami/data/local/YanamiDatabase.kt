@@ -55,7 +55,42 @@ val MIGRATION_5_6 =
             }
         }
 
-@Database(entities = [ServerInstanceEntity::class], version = 6, exportSchema = false)
+// Rebuild both historical layouts to the same Room schema; never route Lite as Komari.
+val MIGRATION_6_7 = object : Migration(6, 7) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("""
+            CREATE TABLE server_instances_new (
+                id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                name TEXT NOT NULL,
+                base_url TEXT NOT NULL,
+                encrypted_username TEXT NOT NULL,
+                encrypted_password TEXT NOT NULL,
+                encrypted_session_token TEXT,
+                requires_2fa INTEGER NOT NULL,
+                is_active INTEGER NOT NULL,
+                created_at INTEGER NOT NULL,
+                auth_type TEXT NOT NULL,
+                encrypted_api_key TEXT,
+                server_type TEXT NOT NULL DEFAULT 'KOMARI'
+            )
+        """.trimIndent())
+        db.execSQL("""
+            INSERT INTO server_instances_new (
+                id, name, base_url, encrypted_username, encrypted_password,
+                encrypted_session_token, requires_2fa, is_active, created_at,
+                auth_type, encrypted_api_key, server_type
+            )
+            SELECT id, name, base_url, encrypted_username, encrypted_password,
+                   encrypted_session_token, requires_2fa, is_active, created_at,
+                   auth_type, encrypted_api_key, server_type
+            FROM server_instances WHERE server_type IN ('KOMARI', 'CF_MONITOR')
+        """.trimIndent())
+        db.execSQL("DROP TABLE server_instances")
+        db.execSQL("ALTER TABLE server_instances_new RENAME TO server_instances")
+    }
+}
+
+@Database(entities = [ServerInstanceEntity::class], version = 7, exportSchema = false)
 abstract class YanamiDatabase : RoomDatabase() {
     abstract fun serverInstanceDao(): ServerInstanceDao
 }

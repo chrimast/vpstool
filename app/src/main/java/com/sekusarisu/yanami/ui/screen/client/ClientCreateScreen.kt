@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Save
@@ -98,9 +100,22 @@ class ClientCreateScreen : Screen {
                     modifier = Modifier.padding(innerPadding),
                     maxWidth = 840.dp
             ) {
-                Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
-                    Text(stringResource(R.string.client_create_hint))
-                    Spacer(modifier = Modifier.height(16.dp))
+                Column(modifier = Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState())) {
+                    if (state.isLoading) {
+                        CircularProgressIndicator()
+                        return@Column
+                    }
+                    state.error?.let { error ->
+                        Text(error)
+                        TextButton(onClick = { viewModel.onEvent(ClientCreateContract.Event.Retry) }) {
+                            Text(stringResource(R.string.action_retry))
+                        }
+                        return@Column
+                    }
+                    if (!state.isCfMonitor) {
+                        Text(stringResource(R.string.client_create_hint))
+                        Spacer(modifier = Modifier.height(16.dp))
+                    }
                     OutlinedTextField(
                             value = state.name,
                             onValueChange = {
@@ -112,7 +127,7 @@ class ClientCreateScreen : Screen {
                     Spacer(modifier = Modifier.height(24.dp))
                     Button(
                             onClick = soundClick { viewModel.onEvent(ClientCreateContract.Event.Save) },
-                            enabled = !state.isSaving,
+                            enabled = !state.isSaving && (!state.isCfMonitor || state.name.trim().length in 1..100),
                             modifier = Modifier.fillMaxWidth()
                     ) {
                         if (state.isSaving) {
@@ -125,6 +140,24 @@ class ClientCreateScreen : Screen {
                     }
                 }
             }
+        }
+
+        state.cfCreatedId?.let { id ->
+            AlertDialog(
+                onDismissRequest = {},
+                title = { Text(stringResource(R.string.client_create_success_title)) },
+                text = { Text("UUID\n$id") },
+                confirmButton = {
+                    TextButton(onClick = { clipboard.setText(AnnotatedString(id)) }) {
+                        Text(stringResource(R.string.action_copy))
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { viewModel.onEvent(ClientCreateContract.Event.DismissCreatedResult) }) {
+                        Text(stringResource(R.string.action_close))
+                    }
+                }
+            )
         }
 
         state.createdResult?.let { result ->

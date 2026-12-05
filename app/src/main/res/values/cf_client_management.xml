@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cf_client_billing_free">免费</string>
+    <string name="cf_client_billing_price">费用：%1$s%2$s</string>
+    <string name="cf_client_billing_cycle">计费周期</string>
+    <string name="cf_client_traffic_limit_gb">流量上限（GB）</string>
+</resources>

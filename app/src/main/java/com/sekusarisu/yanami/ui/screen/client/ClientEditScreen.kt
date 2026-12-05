@@ -187,28 +187,30 @@ class ClientEditScreen(private val uuid: String) : Screen {
                                         )
                                 )
                             }
-                            EditTextField(
-                                    label = stringResource(R.string.client_edit_public_remark),
-                                    value = state.draft.publicRemark,
-                                    singleLine = false
-                            ) {
-                                viewModel.onEvent(
-                                        ClientEditContract.Event.TextChanged(
-                                                ClientEditContract.TextField.PUBLIC_REMARK,
-                                                it
-                                        )
-                                )
-                            }
-                            EditTextField(
-                                    label = stringResource(R.string.client_edit_weight),
-                                    value = state.draft.weight
-                            ) {
-                                viewModel.onEvent(
-                                        ClientEditContract.Event.TextChanged(
-                                                ClientEditContract.TextField.WEIGHT,
-                                                it
-                                        )
-                                )
+                            if (!state.isCfMonitor) {
+                                EditTextField(
+                                        label = stringResource(R.string.client_edit_public_remark),
+                                        value = state.draft.publicRemark,
+                                        singleLine = false
+                                ) {
+                                    viewModel.onEvent(
+                                            ClientEditContract.Event.TextChanged(
+                                                    ClientEditContract.TextField.PUBLIC_REMARK,
+                                                    it
+                                            )
+                                    )
+                                }
+                                EditTextField(
+                                        label = stringResource(R.string.client_edit_weight),
+                                        value = state.draft.weight
+                                ) {
+                                    viewModel.onEvent(
+                                            ClientEditContract.Event.TextChanged(
+                                                    ClientEditContract.TextField.WEIGHT,
+                                                    it
+                                            )
+                                    )
+                                }
                             }
                             EditTextField(
                                     label = stringResource(R.string.client_edit_price),
@@ -221,16 +223,34 @@ class ClientEditScreen(private val uuid: String) : Screen {
                                         )
                                 )
                             }
-                            EditTextField(
-                                    label = stringResource(R.string.client_edit_billing_cycle),
-                                    value = state.draft.billingCycle
-                            ) {
-                                viewModel.onEvent(
-                                        ClientEditContract.Event.TextChanged(
-                                                ClientEditContract.TextField.BILLING_CYCLE,
-                                                it
+                            if (state.isCfMonitor) {
+                                Text(stringResource(R.string.cf_client_billing_cycle))
+                                Row(modifier = Modifier.horizontalScroll(rememberScrollState())) {
+                                    cfBillingCycles.forEach { cycle ->
+                                        FilterChip(
+                                            selected = cycle == state.draft.billingCycle,
+                                            onClick = {
+                                                viewModel.onEvent(ClientEditContract.Event.TextChanged(
+                                                    ClientEditContract.TextField.BILLING_CYCLE, cycle
+                                                ))
+                                            },
+                                            label = { Text(cycle) }
                                         )
-                                )
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                    }
+                                }
+                            } else {
+                                EditTextField(
+                                        label = stringResource(R.string.client_edit_billing_cycle),
+                                        value = state.draft.billingCycle
+                                ) {
+                                    viewModel.onEvent(
+                                            ClientEditContract.Event.TextChanged(
+                                                    ClientEditContract.TextField.BILLING_CYCLE,
+                                                    it
+                                            )
+                                    )
+                                }
                             }
                             EditTextField(
                                     label = stringResource(R.string.client_edit_currency),
@@ -255,7 +275,7 @@ class ClientEditScreen(private val uuid: String) : Screen {
                                 )
                             }
                             EditTextField(
-                                    label = stringResource(R.string.client_edit_traffic_limit),
+                                    label = stringResource(if (state.isCfMonitor) R.string.cf_client_traffic_limit_gb else R.string.client_edit_traffic_limit),
                                     value = state.draft.trafficLimit
                             ) {
                                 viewModel.onEvent(
@@ -304,7 +324,8 @@ class ClientEditScreen(private val uuid: String) : Screen {
                             Text(stringResource(R.string.client_edit_traffic_limit_type))
                             Spacer(modifier = Modifier.height(8.dp))
                             Row(modifier = Modifier.horizontalScroll(rememberScrollState())) {
-                                listOf("max", "sum", "min", "up", "down").forEach { type ->
+                                val options = if (state.isCfMonitor) cfTrafficTypes else listOf("max", "sum", "min", "up", "down")
+                                options.forEach { type ->
                                     FilterChip(
                                             selected = state.draft.trafficLimitType == type,
                                             onClick = {

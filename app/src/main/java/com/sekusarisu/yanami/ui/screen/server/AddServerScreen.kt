@@ -56,7 +56,6 @@ import cafe.adriel.voyager.koin.koinScreenModel
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import com.sekusarisu.yanami.R
-import com.sekusarisu.yanami.data.remote.CfMonitorApi
 import com.sekusarisu.yanami.domain.model.AuthType
 import com.sekusarisu.yanami.domain.model.ServerType
 import com.sekusarisu.yanami.ui.screen.AdaptiveContentPane
@@ -101,7 +100,8 @@ class AddServerScreen(private val editServerId: Long? = null) : Screen {
                                         Toast.LENGTH_SHORT
                                 )
                                 .show()
-                        navigator.pop()
+                        val panel = effect.openPanel
+                        if (panel != null) navigator.replace(panelScreen(panel)) else navigator.pop()
                     }
                     else -> {}
                 }
@@ -127,7 +127,7 @@ fun AddServerContent(
 ) {
     val adaptiveInfo = rememberAdaptiveLayoutInfo()
     val isCfMonitor = state.serverType == ServerType.CF_MONITOR
-    val invalidCfUrl = isCfMonitor && CfMonitorApi.parseBase(state.baseUrl) == null
+    val editable = !state.isSaving && !state.isTesting
     Scaffold(
             topBar = {
                 TopAppBar(
@@ -169,148 +169,181 @@ fun AddServerContent(
                                     .verticalScroll(rememberScrollState())
             ) {
                 Spacer(modifier = Modifier.height(8.dp))
-                ServerTypePicker(
-                    selected = state.serverType,
-                    readOnly = isEditMode,
-                    enabled = !state.isSaving && !state.isTesting,
-                    onSelect = { onEvent(ServerContract.Event.UpdateServerType(it)) }
+                OutlinedTextField(
+                        value = state.name,
+                        onValueChange = { onEvent(ServerContract.Event.UpdateName(it)) },
+                        label = { Text(stringResource(R.string.add_server_name_label)) },
+                        placeholder = {
+                            Text(stringResource(R.string.add_server_name_hint))
+                        },
+                        enabled = editable,
+                        leadingIcon = { Icon(Icons.Default.Storage, contentDescription = null) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next)
                 )
+
                 Spacer(modifier = Modifier.height(16.dp))
 
-            OutlinedTextField(
-                    value = state.name,
-                    onValueChange = { onEvent(ServerContract.Event.UpdateName(it)) },
-                    label = { Text(stringResource(R.string.add_server_name_label)) },
-                    placeholder = {
-                        if (!isCfMonitor) Text(stringResource(R.string.add_server_name_hint))
-                    },
-                    enabled = !state.isSaving,
-                    leadingIcon = { Icon(Icons.Default.Storage, contentDescription = null) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next)
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            OutlinedTextField(
-                    value = state.baseUrl,
-                    onValueChange = {
-                        onEvent(ServerContract.Event.UpdateBaseUrl(it))
-                    },
-                    label = { Text(stringResource(R.string.add_server_url_label)) },
-                    placeholder = {
-                        Text(stringResource(if (isCfMonitor) R.string.cf_monitor_editor_url_hint else R.string.add_server_url_hint))
-                    },
-                    enabled = !state.isSaving,
-                    isError = invalidCfUrl && state.baseUrl.isNotBlank() && state.baseUrl != "https://",
-                    supportingText = if (isCfMonitor) {
-                        { Text(stringResource(R.string.cf_monitor_editor_invalid_url)) }
-                    } else null,
-                    leadingIcon = { Icon(Icons.Default.Link, contentDescription = null) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                    keyboardOptions =
-                            KeyboardOptions(
-                                    keyboardType = KeyboardType.Uri,
-                                    imeAction = if (isCfMonitor) ImeAction.Done else ImeAction.Next
-                            )
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            if (isCfMonitor) {
-                Text(
-                    text = stringResource(R.string.cf_monitor_editor_sign_in_on_open),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                OutlinedTextField(
+                        value = state.baseUrl,
+                        onValueChange = {
+                            onEvent(ServerContract.Event.UpdateBaseUrl(it))
+                        },
+                        label = { Text(stringResource(R.string.add_server_url_label)) },
+                        placeholder = {
+                            Text(stringResource(R.string.add_server_url_hint))
+                        },
+                        enabled = editable,
+                        leadingIcon = { Icon(Icons.Default.Link, contentDescription = null) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                        keyboardOptions =
+                                KeyboardOptions(
+                                        keyboardType = KeyboardType.Uri,
+                                        imeAction = ImeAction.Next
+                                )
                 )
-                Spacer(modifier = Modifier.height(24.dp))
-                SaveServerButton(
-                    enabled = !state.isSaving && state.name.isNotBlank() && !invalidCfUrl,
-                    isSaving = state.isSaving,
-                    onSave = { onEvent(ServerContract.Event.SaveServer) }
-                )
-                Spacer(modifier = Modifier.height(32.dp))
-                return@Column
-            }
 
-            // 认证模式切换
-            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                SegmentedButton(
-                        selected = state.authType == AuthType.PASSWORD,
-                        onClick =
-                                soundClick {
-                                    onEvent(
-                                            ServerContract.Event.UpdateAuthType(AuthType.PASSWORD)
-                                    )
-                                },
-                        shape = SegmentedButtonDefaults.itemShape(index = 0, count = 3)
-                ) {
-                    Text(stringResource(R.string.auth_type_password))
-                }
-                SegmentedButton(
-                        selected = state.authType == AuthType.API_KEY,
-                        onClick =
-                                soundClick {
-                                    onEvent(
-                                            ServerContract.Event.UpdateAuthType(AuthType.API_KEY)
-                                    )
-                                },
-                        shape = SegmentedButtonDefaults.itemShape(index = 1, count = 3)
-                ) {
-                    Text(stringResource(R.string.auth_type_api_key))
-                }
-                SegmentedButton(
-                        selected = state.authType == AuthType.GUEST,
-                        onClick =
-                                soundClick {
-                                    onEvent(
-                                            ServerContract.Event.UpdateAuthType(AuthType.GUEST)
-                                    )
-                                },
-                        shape = SegmentedButtonDefaults.itemShape(index = 2, count = 3)
-                ) {
-                    Text(stringResource(R.string.auth_type_guest))
-                }
-            }
+                Spacer(modifier = Modifier.height(16.dp))
 
-            Spacer(modifier = Modifier.height(16.dp))
+                // 认证模式切换
+                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                    SegmentedButton(
+                            selected = state.authType == AuthType.PASSWORD,
+                            onClick =
+                                    soundClick {
+                                        onEvent(
+                                                ServerContract.Event.UpdateAuthType(AuthType.PASSWORD)
+                                        )
+                                    },
+                            enabled = editable,
+                            shape = SegmentedButtonDefaults.itemShape(index = 0, count = 3)
+                    ) {
+                        Text(stringResource(R.string.auth_type_password))
+                    }
+                    SegmentedButton(
+                            selected = state.authType == AuthType.API_KEY,
+                            onClick =
+                                    soundClick {
+                                        onEvent(
+                                                ServerContract.Event.UpdateAuthType(AuthType.API_KEY)
+                                        )
+                                    },
+                            enabled = editable,
+                            shape = SegmentedButtonDefaults.itemShape(index = 1, count = 3)
+                    ) {
+                        Text(stringResource(R.string.auth_type_api_key))
+                    }
+                    SegmentedButton(
+                            selected = state.authType == AuthType.GUEST,
+                            onClick =
+                                    soundClick {
+                                        onEvent(
+                                                ServerContract.Event.UpdateAuthType(AuthType.GUEST)
+                                        )
+                                    },
+                            enabled = editable,
+                            shape = SegmentedButtonDefaults.itemShape(index = 2, count = 3)
+                    ) {
+                        Text(stringResource(R.string.auth_type_guest))
+                    }
+                }
 
-            // 根据认证模式显示不同的输入字段
-            AnimatedVisibility(visible = state.authType == AuthType.PASSWORD) {
-                Column {
+                Spacer(modifier = Modifier.height(16.dp))
+
+                // 根据认证模式显示不同的输入字段
+                AnimatedVisibility(visible = state.authType == AuthType.PASSWORD) {
+                    Column {
+                        OutlinedTextField(
+                                value = state.username,
+                                onValueChange = {
+                                    onEvent(ServerContract.Event.UpdateUsername(it))
+                                },
+                                label = {
+                                    Text(stringResource(R.string.add_server_username_label))
+                                },
+                                placeholder = {
+                                    Text(stringResource(R.string.add_server_username_hint))
+                                },
+                                leadingIcon = {
+                                    Icon(Icons.Default.Person, contentDescription = null)
+                                },
+                                enabled = editable,
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth(),
+                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next)
+                        )
+
+                        Spacer(modifier = Modifier.height(16.dp))
+
+                        OutlinedTextField(
+                                value = state.password,
+                                onValueChange = {
+                                    onEvent(ServerContract.Event.UpdatePassword(it))
+                                },
+                                label = {
+                                    Text(stringResource(R.string.add_server_password_label))
+                                },
+                                leadingIcon = {
+                                    Icon(Icons.Default.Lock, contentDescription = null)
+                                },
+                                enabled = editable,
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth(),
+                                visualTransformation = PasswordVisualTransformation(),
+                                keyboardOptions =
+                                        KeyboardOptions(
+                                                keyboardType = KeyboardType.Password,
+                                                imeAction =
+                                                        if (state.show2faField) ImeAction.Next
+                                                        else ImeAction.Done
+                                        )
+                        )
+
+                        AnimatedVisibility(visible = state.show2faField) {
+                            Column {
+                                Spacer(modifier = Modifier.height(16.dp))
+                                OutlinedTextField(
+                                        value = state.twoFaCode,
+                                        onValueChange = {
+                                            onEvent(ServerContract.Event.UpdateTwoFaCode(it))
+                                        },
+                                        label = {
+                                            Text(stringResource(R.string.add_server_2fa_label))
+                                        },
+                                        placeholder = {
+                                            Text(stringResource(R.string.add_server_2fa_hint))
+                                        },
+                                        leadingIcon = {
+                                            Icon(Icons.Default.Key, contentDescription = null)
+                                        },
+                                        enabled = editable,
+                                        singleLine = true,
+                                        modifier = Modifier.fillMaxWidth(),
+                                        keyboardOptions =
+                                                KeyboardOptions(
+                                                        keyboardType = KeyboardType.Number,
+                                                        imeAction = ImeAction.Done
+                                                )
+                                )
+                            }
+                        }
+                    }
+                }
+
+                AnimatedVisibility(visible = state.authType == AuthType.API_KEY) {
                     OutlinedTextField(
-                            value = state.username,
+                            value = state.apiKey,
                             onValueChange = {
-                                onEvent(ServerContract.Event.UpdateUsername(it))
+                                onEvent(ServerContract.Event.UpdateApiKey(it))
                             },
                             label = {
-                                Text(stringResource(R.string.add_server_username_label))
+                                Text(stringResource(if (isCfMonitor) R.string.cf_monitor_app_password else R.string.add_server_api_key_label))
                             },
-                            placeholder = {
-                                Text(stringResource(R.string.add_server_username_hint))
-                            },
+                            enabled = editable,
                             leadingIcon = {
-                                Icon(Icons.Default.Person, contentDescription = null)
-                            },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth(),
-                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next)
-                    )
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    OutlinedTextField(
-                            value = state.password,
-                            onValueChange = {
-                                onEvent(ServerContract.Event.UpdatePassword(it))
-                            },
-                            label = {
-                                Text(stringResource(R.string.add_server_password_label))
-                            },
-                            leadingIcon = {
-                                Icon(Icons.Default.Lock, contentDescription = null)
+                                Icon(Icons.Default.VpnKey, contentDescription = null)
                             },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
@@ -318,148 +351,86 @@ fun AddServerContent(
                             keyboardOptions =
                                     KeyboardOptions(
                                             keyboardType = KeyboardType.Password,
-                                            imeAction =
-                                                    if (state.show2faField) ImeAction.Next
-                                                    else ImeAction.Done
+                                            imeAction = ImeAction.Done
                                     )
                     )
+                }
 
-                    AnimatedVisibility(visible = state.show2faField) {
-                        Column {
-                            Spacer(modifier = Modifier.height(16.dp))
-                            OutlinedTextField(
-                                    value = state.twoFaCode,
-                                    onValueChange = {
-                                        onEvent(ServerContract.Event.UpdateTwoFaCode(it))
-                                    },
-                                    label = {
-                                        Text(stringResource(R.string.add_server_2fa_label))
-                                    },
-                                    placeholder = {
-                                        Text(stringResource(R.string.add_server_2fa_hint))
-                                    },
-                                    leadingIcon = {
-                                        Icon(Icons.Default.Key, contentDescription = null)
-                                    },
-                                    singleLine = true,
-                                    modifier = Modifier.fillMaxWidth(),
-                                    keyboardOptions =
-                                            KeyboardOptions(
-                                                    keyboardType = KeyboardType.Number,
-                                                    imeAction = ImeAction.Done
-                                            )
-                            )
-                        }
+                Spacer(modifier = Modifier.height(24.dp))
+
+                if (isCfMonitor && state.authType != AuthType.GUEST) {
+                    Text(
+                        text = stringResource(R.string.cf_monitor_editor_memory_only),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                }
+
+                val testEnabled = editable && state.baseUrl.isNotBlank() && state.hasRequiredCredentials()
+
+                FilledTonalButton(
+                        onClick = soundClick { onEvent(ServerContract.Event.TestConnection) },
+                        enabled = testEnabled,
+                        modifier = Modifier.fillMaxWidth()
+                ) {
+                    if (state.isTesting) {
+                        CircularProgressIndicator(
+                                modifier = Modifier.size(20.dp),
+                                strokeWidth = 2.dp
+                        )
+                    } else {
+                        Icon(Icons.Default.Wifi, contentDescription = null)
+                    }
+                    Spacer(modifier = Modifier.padding(horizontal = 8.dp))
+                    Text(stringResource(R.string.add_server_test_connection))
+                }
+
+                state.testResult?.let { result ->
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            colors =
+                                    CardDefaults.cardColors(
+                                            containerColor =
+                                                    MaterialTheme.colorScheme.primaryContainer
+                                    )
+                    ) {
+                        Text(
+                                text = result,
+                                modifier = Modifier.padding(16.dp),
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                style = MaterialTheme.typography.bodyMedium
+                        )
                     }
                 }
-            }
 
-            AnimatedVisibility(visible = state.authType == AuthType.API_KEY) {
-                OutlinedTextField(
-                        value = state.apiKey,
-                        onValueChange = {
-                            onEvent(ServerContract.Event.UpdateApiKey(it))
-                        },
-                        label = { Text(stringResource(R.string.add_server_api_key_label)) },
-                        leadingIcon = {
-                            Icon(Icons.Default.VpnKey, contentDescription = null)
-                        },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                        visualTransformation = PasswordVisualTransformation(),
-                        keyboardOptions =
-                                KeyboardOptions(
-                                        keyboardType = KeyboardType.Password,
-                                        imeAction = ImeAction.Done
-                                )
+                state.testError?.let { error ->
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            colors =
+                                    CardDefaults.cardColors(
+                                            containerColor =
+                                                    MaterialTheme.colorScheme.errorContainer
+                                    )
+                    ) {
+                        Text(
+                                text = error,
+                                modifier = Modifier.padding(16.dp),
+                                color = MaterialTheme.colorScheme.onErrorContainer,
+                                style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(24.dp))
+
+                SaveServerButton(
+                    enabled = testEnabled && state.name.isNotBlank(),
+                    isSaving = state.isSaving,
+                    onSave = { onEvent(ServerContract.Event.SaveServer) }
                 )
-            }
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            val testEnabled =
-                    !state.isTesting && !state.isSaving &&
-                            state.baseUrl.isNotBlank() &&
-                            when (state.authType) {
-                                AuthType.PASSWORD ->
-                                        state.username.isNotBlank() && state.password.isNotBlank()
-                                AuthType.API_KEY -> state.apiKey.isNotBlank()
-                                AuthType.GUEST -> true
-                            }
-
-            FilledTonalButton(
-                    onClick = soundClick { onEvent(ServerContract.Event.TestConnection) },
-                    enabled = testEnabled,
-                    modifier = Modifier.fillMaxWidth()
-            ) {
-                if (state.isTesting) {
-                    CircularProgressIndicator(
-                            modifier = Modifier.size(20.dp),
-                            strokeWidth = 2.dp
-                    )
-                } else {
-                    Icon(Icons.Default.Wifi, contentDescription = null)
-                }
-                Spacer(modifier = Modifier.padding(horizontal = 8.dp))
-                Text(stringResource(R.string.add_server_test_connection))
-            }
-
-            state.testResult?.let { result ->
-                Spacer(modifier = Modifier.height(12.dp))
-                Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        colors =
-                                CardDefaults.cardColors(
-                                        containerColor =
-                                                MaterialTheme.colorScheme.primaryContainer
-                                )
-                ) {
-                    Text(
-                            text = result,
-                            modifier = Modifier.padding(16.dp),
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            style = MaterialTheme.typography.bodyMedium
-                    )
-                }
-            }
-
-            state.testError?.let { error ->
-                Spacer(modifier = Modifier.height(12.dp))
-                Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        colors =
-                                CardDefaults.cardColors(
-                                        containerColor =
-                                                MaterialTheme.colorScheme.errorContainer
-                                )
-                ) {
-                    Text(
-                            text = error,
-                            modifier = Modifier.padding(16.dp),
-                            color = MaterialTheme.colorScheme.onErrorContainer,
-                            style = MaterialTheme.typography.bodyMedium
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            val saveEnabled =
-                    !state.isSaving && !state.isTesting &&
-                            state.name.isNotBlank() &&
-                            state.baseUrl.isNotBlank() &&
-                            when (state.authType) {
-                                AuthType.PASSWORD ->
-                                        state.username.isNotBlank() && state.password.isNotBlank()
-                                AuthType.API_KEY -> state.apiKey.isNotBlank()
-                                AuthType.GUEST -> true
-                            }
-
-            SaveServerButton(
-                enabled = saveEnabled,
-                isSaving = state.isSaving,
-                onSave = { onEvent(ServerContract.Event.SaveServer) }
-            )
 
                 Spacer(modifier = Modifier.height(32.dp))
             }
@@ -482,44 +453,6 @@ private fun SaveServerButton(enabled: Boolean, isSaving: Boolean, onSave: () -> 
         Spacer(modifier = Modifier.padding(horizontal = 8.dp))
         Text(stringResource(R.string.action_save))
     }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun ServerTypePicker(
-    selected: ServerType,
-    readOnly: Boolean,
-    enabled: Boolean,
-    onSelect: (ServerType) -> Unit
-) {
-    if (readOnly) {
-        OutlinedTextField(
-            value = stringResource(selected.labelRes()),
-            onValueChange = {},
-            label = { Text(stringResource(R.string.cf_monitor_editor_panel_type)) },
-            readOnly = true,
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth()
-        )
-    } else {
-        Text(stringResource(R.string.cf_monitor_editor_panel_type), style = MaterialTheme.typography.labelLarge)
-        Spacer(modifier = Modifier.height(4.dp))
-        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-            ServerType.entries.forEachIndexed { index, type ->
-                SegmentedButton(
-                    selected = selected == type,
-                    onClick = soundClick { onSelect(type) },
-                    enabled = enabled,
-                    shape = SegmentedButtonDefaults.itemShape(index = index, count = ServerType.entries.size)
-                ) { Text(stringResource(type.labelRes())) }
-            }
-        }
-    }
-}
-
-private fun ServerType.labelRes(): Int = when (this) {
-    ServerType.KOMARI -> R.string.cf_monitor_editor_type_komari
-    ServerType.CF_MONITOR -> R.string.cf_monitor_editor_type_cf_monitor
 }
 
 @androidx.compose.ui.tooling.preview.Preview(showBackground = true)

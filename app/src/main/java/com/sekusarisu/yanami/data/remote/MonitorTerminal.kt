@@ -2,6 +2,10 @@ package com.sekusarisu.yanami.data.remote
 
 import java.io.IOException
 import java.util.Base64
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -29,6 +33,32 @@ internal object MonitorTerminal {
         if (result["success"] != JsonPrimitive(true) || result.text("id") != nodeId ||
             result.text("terminal_enabled") != if (enabled) "1" else "0"
         ) throw IOException("Invalid CF-Monitor terminal toggle response")
+    }
+
+    suspend fun <T> withTemporaryEnable(
+        readEnabled: suspend () -> Boolean,
+        checkCanEnable: () -> Unit,
+        setEnabled: suspend (Boolean) -> Unit,
+        onCleanupFailure: (Exception) -> Unit,
+        runTerminal: suspend () -> T
+    ): T {
+        if (readEnabled()) return runTerminal()
+        checkCanEnable()
+        currentCoroutineContext().ensureActive()
+        try {
+            // Wait for the bounded HTTP write to settle before attempting to restore it.
+            withContext(NonCancellable) { setEnabled(true) }
+            currentCoroutineContext().ensureActive()
+            return runTerminal()
+        } finally {
+            withContext(NonCancellable) {
+                try {
+                    setEnabled(false)
+                } catch (e: Exception) {
+                    onCleanupFailure(e)
+                }
+            }
+        }
     }
 
     /** Called from the authenticated session owner at connect time. The token is never a navigation argument. */

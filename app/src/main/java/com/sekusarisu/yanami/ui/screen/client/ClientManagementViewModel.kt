@@ -3,9 +3,11 @@ package com.sekusarisu.yanami.ui.screen.client
 import android.content.Context
 import cafe.adriel.voyager.core.model.screenModelScope
 import com.sekusarisu.yanami.R
+import com.sekusarisu.yanami.data.remote.MonitorAdminApi
 import com.sekusarisu.yanami.domain.model.AuthType
 import com.sekusarisu.yanami.domain.model.ManagedClient
 import com.sekusarisu.yanami.domain.model.ServerInstance
+import com.sekusarisu.yanami.domain.model.ServerType
 import com.sekusarisu.yanami.domain.repository.ClientRepository
 import com.sekusarisu.yanami.domain.repository.Requires2FAException
 import com.sekusarisu.yanami.domain.repository.ServerRepository
@@ -13,6 +15,8 @@ import com.sekusarisu.yanami.domain.repository.SessionExpiredException
 import com.sekusarisu.yanami.mvi.MviViewModel
 import com.sekusarisu.yanami.ui.screen.isSessionAuthError
 import com.sekusarisu.yanami.ui.screen.isTwoFaHint
+import com.sekusarisu.yanami.ui.screen.server.CfPanelSession
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 class ClientManagementViewModel(
@@ -26,6 +30,7 @@ class ClientManagementViewModel(
                 ClientManagementContract.Effect>(ClientManagementContract.State()) {
 
     private var hasLoadedOnce = false
+    private var loadedServerId: Long? = null
 
     init {
         loadClients()
@@ -63,10 +68,10 @@ class ClientManagementViewModel(
             }
             is ClientManagementContract.Event.ShowInstallCommandClicked -> {
                 val target = currentState.clients.firstOrNull { it.uuid == event.uuid } ?: return
-                setState { copy(installCommandClient = target) }
+                showInstallCommand(target)
             }
             is ClientManagementContract.Event.DismissInstallCommand -> {
-                setState { copy(installCommandClient = null) }
+                setState { copy(installCommandClient = null, cfDeploymentSecret = null) }
             }
             is ClientManagementContract.Event.MoveUpClicked -> moveClient(event.uuid, -1)
             is ClientManagementContract.Event.MoveDownClicked -> moveClient(event.uuid, 1)
@@ -99,15 +104,16 @@ class ClientManagementViewModel(
                             )
                         }
                     }
-            ) { server, sessionToken ->
-                val clients =
-                        clientRepository.listClients(
+            ) { server, sessionToken, cfAdmin ->
+                val clients = cfAdmin?.clients()?.map { it.toManagedClient() }
+                    ?: clientRepository.listClients(
                                 baseUrl = server.baseUrl,
                                 sessionToken = sessionToken,
                                 authType = server.authType
                         )
                 hasLoadedOnce = true
-                updateClientsState(clients)
+                loadedServerId = server.id
+                updateClientsState(clients, server.serverType == ServerType.CF_MONITOR)
                 setState {
                     copy(
                             isLoading = false,
@@ -121,6 +127,7 @@ class ClientManagementViewModel(
     }
 
     private fun refreshClients() {
+        if (currentState.isRefreshing || currentState.isLoading) return
         setState { copy(isRefreshing = true) }
         screenModelScope.launch {
             withServerSession(
@@ -136,15 +143,16 @@ class ClientManagementViewModel(
                                 )
                         )
                     }
-            ) { server, sessionToken ->
-                val clients =
-                        clientRepository.listClients(
+            ) { server, sessionToken, cfAdmin ->
+                val clients = cfAdmin?.clients()?.map { it.toManagedClient() }
+                    ?: clientRepository.listClients(
                                 baseUrl = server.baseUrl,
                                 sessionToken = sessionToken,
                                 authType = server.authType
                         )
                 hasLoadedOnce = true
-                updateClientsState(clients)
+                loadedServerId = server.id
+                updateClientsState(clients, server.serverType == ServerType.CF_MONITOR)
                 setState {
                     copy(
                             isRefreshing = false,
@@ -157,7 +165,30 @@ class ClientManagementViewModel(
         }
     }
 
+    private fun showInstallCommand(target: ManagedClient) {
+        if (!currentState.isCfMonitor) {
+            setState { copy(installCommandClient = target) }
+            return
+        }
+        if (currentState.isLoadingInstallCommand) return
+        setState { copy(isLoadingInstallCommand = true) }
+        screenModelScope.launch {
+            withServerSession(
+                onAuthError = ::handleSessionExpired,
+                onError = { e ->
+                    setState { copy(isLoadingInstallCommand = false) }
+                    sendEffect(ClientManagementContract.Effect.ShowToast(e.message.orEmpty()))
+                }
+            ) { server, _, cfAdmin ->
+                checkLoadedServer(server)
+                val secret = checkNotNull(cfAdmin).deploymentSecret()
+                setState { copy(isLoadingInstallCommand = false, installCommandClient = target, cfDeploymentSecret = secret) }
+            }
+        }
+    }
+
     private fun toggleSortMode(enabled: Boolean) {
+        if (enabled && (!hasLoadedOnce || currentState.isLoading)) return
         if (enabled &&
                         (currentState.searchQuery.isNotBlank() ||
                                 currentState.selectedGroup != null)
@@ -188,8 +219,10 @@ class ClientManagementViewModel(
                                 )
                         )
                     }
-            ) { server, sessionToken ->
-                clientRepository.deleteClient(
+            ) { server, sessionToken, cfAdmin ->
+                checkLoadedServer(server)
+                if (cfAdmin != null) cfAdmin.delete(target.uuid)
+                else clientRepository.deleteClient(
                         baseUrl = server.baseUrl,
                         sessionToken = sessionToken,
                         authType = server.authType,
@@ -229,13 +262,18 @@ class ClientManagementViewModel(
                                 )
                         )
                     }
-            ) { server, sessionToken ->
-                clientRepository.reorderClients(
-                        baseUrl = server.baseUrl,
-                        sessionToken = sessionToken,
-                        authType = server.authType,
-                        weights = mapOf(current.uuid to target.weight, target.uuid to current.weight)
-                )
+            ) { server, sessionToken, cfAdmin ->
+                checkLoadedServer(server)
+                if (cfAdmin != null) {
+                    cfAdmin.saveOrder(clients.moveItem(index, targetIndex).map { it.uuid })
+                } else {
+                    clientRepository.reorderClients(
+                            baseUrl = server.baseUrl,
+                            sessionToken = sessionToken,
+                            authType = server.authType,
+                            weights = mapOf(current.uuid to target.weight, target.uuid to current.weight)
+                    )
+                }
                 setState { copy(isReordering = false) }
                 refreshClients()
             }
@@ -269,8 +307,10 @@ class ClientManagementViewModel(
                                 )
                         )
                     }
-            ) { server, sessionToken ->
-                clientRepository.reorderClients(
+            ) { server, sessionToken, cfAdmin ->
+                checkLoadedServer(server)
+                if (cfAdmin != null) cfAdmin.saveOrder(orderedUuids)
+                else clientRepository.reorderClients(
                         baseUrl = server.baseUrl,
                         sessionToken = sessionToken,
                         authType = server.authType,
@@ -282,9 +322,9 @@ class ClientManagementViewModel(
         }
     }
 
-    private fun updateClientsState(clients: List<ManagedClient>) {
+    private fun updateClientsState(clients: List<ManagedClient>, isCfMonitor: Boolean) {
         val groups = clients.map { it.group }.filter { it.isNotBlank() }.distinct().sorted()
-        setState { copy(clients = clients, groups = groups) }
+        setState { copy(clients = clients, groups = groups, isCfMonitor = isCfMonitor) }
         applyFilters()
     }
 
@@ -309,25 +349,43 @@ class ClientManagementViewModel(
         setState { copy(filteredClients = filtered) }
     }
 
+    private fun checkLoadedServer(server: ServerInstance) {
+        check(server.id == loadedServerId &&
+            (server.serverType == ServerType.CF_MONITOR) == currentState.isCfMonitor) {
+            context.getString(R.string.error_no_server_selected)
+        }
+    }
+
     private suspend fun withServerSession(
             onAuthError: (Long, Boolean, Throwable, AuthType) -> Boolean,
             onError: (Throwable) -> Unit,
-            block: suspend (ServerInstance, String) -> Unit
+            block: suspend (ServerInstance, String, MonitorAdminApi?) -> Unit
     ) {
         var activeServerId: Long? = null
         var activeRequires2fa = false
         var activeAuthType = AuthType.PASSWORD
+        var isCfMonitor = false
         try {
             val server =
                     serverRepository.getActive()
                             ?: throw Exception(context.getString(R.string.error_no_server_selected))
+            isCfMonitor = server.serverType == ServerType.CF_MONITOR
+            if (isCfMonitor) {
+                block(server, "", CfPanelSession.api(server, admin = true).admin)
+                return
+            }
             activeServerId = server.id
             activeRequires2fa = server.requires2fa
             activeAuthType = server.authType
             ensureAdminAccess(server)
             val sessionToken = ensureSession(server)
-            block(server, sessionToken)
+            block(server, sessionToken, null)
         } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            if (isCfMonitor) {
+                onError(IllegalStateException(context.cfClientError(e)))
+                return
+            }
             if (activeServerId != null &&
                             onAuthError(
                                     activeServerId,
@@ -370,7 +428,7 @@ class ClientManagementViewModel(
     ): Boolean {
         if (!error.isSessionAuthError()) return false
         if (authType == AuthType.GUEST) return false
-        setState { copy(isLoading = false, isRefreshing = false, isReordering = false, error = null) }
+        setState { copy(isLoading = false, isRefreshing = false, isReordering = false, isLoadingInstallCommand = false, error = null) }
         sendEffect(
                 ClientManagementContract.Effect.ShowToast(
                         error.message ?: context.getString(R.string.error_no_session)

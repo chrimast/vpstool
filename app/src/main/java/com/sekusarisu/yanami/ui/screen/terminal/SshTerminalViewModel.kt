@@ -2,7 +2,11 @@ package com.sekusarisu.yanami.ui.screen.terminal
 
 import android.util.Log
 import cafe.adriel.voyager.core.model.screenModelScope
+import com.sekusarisu.yanami.R
 import com.sekusarisu.yanami.data.local.preferences.UserPreferencesRepository
+import com.sekusarisu.yanami.data.remote.CfMonitorApi
+import com.sekusarisu.yanami.data.remote.MonitorTerminal
+import com.sekusarisu.yanami.data.remote.MonitorTerminal.Status
 import com.sekusarisu.yanami.data.remote.KomariTerminalControl
 import com.sekusarisu.yanami.data.remote.komariTerminalControl
 import com.sekusarisu.yanami.data.remote.buildKomariTerminalEndpoint
@@ -10,6 +14,8 @@ import com.sekusarisu.yanami.data.remote.runKomariWebSocketLifecycle
 import com.sekusarisu.yanami.data.remote.SessionManager
 import com.sekusarisu.yanami.domain.model.TerminalSnippet
 import com.sekusarisu.yanami.domain.model.AuthType
+import com.sekusarisu.yanami.domain.model.ServerType
+import com.sekusarisu.yanami.ui.screen.server.CfPanelSession
 import com.sekusarisu.yanami.domain.repository.ServerRepository
 import com.sekusarisu.yanami.mvi.MviViewModel
 import com.sekusarisu.yanami.ui.screen.isSessionAuthError
@@ -31,6 +37,11 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import java.time.Instant
 import java.util.UUID
+import java.io.IOException
+import okhttp3.Response
+import okhttp3.WebSocket
+import okhttp3.WebSocketListener
+import okio.ByteString
 
 /**
  * SSH 终端 ViewModel
@@ -74,6 +85,8 @@ class SshTerminalViewModel(
     private var lastRows: Int = 24
 
     private var wsJob: Job? = null
+    private var cfProtocol: MonitorTerminal.Protocol? = null
+    private var disconnectJob: Job? = null
     private var pendingCode: CompletableDeferred<String?>? = null
 
     fun submitTerminalCode(code: String?) {
@@ -98,8 +111,17 @@ class SshTerminalViewModel(
     override fun onEvent(event: SshTerminalContract.Event) {
         when (event) {
             is SshTerminalContract.Event.Disconnect -> {
+                if (disconnectJob != null) return
+                val alreadyReported = currentState.cfCleanupFailed
                 wsJob?.cancel()
-                sendEffect(SshTerminalContract.Effect.NavigateBack)
+                disconnectJob = screenModelScope.launch {
+                    wsJob?.join()
+                    if (alreadyReported || !currentState.cfCleanupFailed) {
+                        sendEffect(SshTerminalContract.Effect.NavigateBack)
+                    } else {
+                        disconnectJob = null
+                    }
+                }
             }
             is SshTerminalContract.Event.FontSizeChanged -> {
                 val newSize = (currentState.fontSize + event.delta).coerceIn(8, 32)
@@ -137,13 +159,15 @@ class SshTerminalViewModel(
             alt -> byteArrayOf(27) + bytes
             else -> bytes
         }
-        screenModelScope.launch {
-            sendQueue.send(WsOutMessage.Binary(modifiedBytes))
-        }
+        sendRawInput(modifiedBytes)
     }
 
     /** 直接将原始字节发送到 WebSocket（不应用 CTRL/ALT 一次性修饰） */
     fun sendRawInput(bytes: ByteArray) {
+        if (currentState.isCfTerminal) {
+            if (currentState.isConnected) cfProtocol?.input(bytes.decodeToString())
+            return
+        }
         screenModelScope.launch {
             sendQueue.send(WsOutMessage.Binary(bytes))
         }
@@ -200,6 +224,10 @@ class SshTerminalViewModel(
     fun sendResize(cols: Int, rows: Int) {
         lastCols = cols
         lastRows = rows
+        if (currentState.isCfTerminal) {
+            cfProtocol?.resize(cols, rows)
+            return
+        }
         if (!currentState.isConnected) return
         val json =
                 buildJsonObject {
@@ -220,7 +248,31 @@ class SshTerminalViewModel(
                         return@launch
                     }
 
-                    // GUEST 模式不支持 SSH 终端
+                    if (server.serverType == ServerType.CF_MONITOR) {
+                        setState { copy(isCfTerminal = true) }
+                        try {
+                            val api = CfPanelSession.api(server, admin = true)
+                            val access = api.terminal(uuid, CfPanelSession::verify)
+                            val completed = MonitorTerminal.withTemporaryEnable(
+                                readEnabled = access.readEnabled,
+                                checkCanEnable = access.checkCanEnable,
+                                setEnabled = access.setEnabled,
+                                onCleanupFailure = { setState { copy(cfCleanupFailed = true) } }
+                            ) { runCfTerminal(access) }
+                            if (completed && !currentState.cfCleanupFailed) {
+                                sendEffect(SshTerminalContract.Effect.NavigateBack)
+                            }
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (_: Exception) {
+                            setState { copy(cfError = R.string.monitor_terminal_failed) }
+                        } finally {
+                            setState { copy(isConnecting = false, isConnected = false) }
+                        }
+                        return@launch
+                    }
+
+                    // Komari guest sessions cannot open terminals. CF uses its own account session above.
                     if (server.authType == AuthType.GUEST) {
                         setState { copy(isConnecting = false, error = "游客模式不支持 SSH 终端") }
                         return@launch
@@ -367,7 +419,80 @@ class SshTerminalViewModel(
                 }
     }
 
+    private suspend fun runCfTerminal(access: CfMonitorApi.TerminalAccess): Boolean {
+        val frames = Channel<String>(64)
+        var socket: WebSocket? = null
+        fun fail() {
+            frames.close(IOException("CF-Monitor terminal connection failed"))
+            socket?.cancel()
+        }
+        val protocol = MonitorTerminal.Protocol(
+            send = { frame ->
+                (socket?.send(frame) == true).also { if (!it) fail() }
+            },
+            output = { terminalBridge.feedOutput(it.encodeToByteArray()) }
+        )
+        cfProtocol = protocol
+        protocol.resize(lastCols, lastRows)
+        try {
+            val connection = access.connect(object : WebSocketListener() {
+                override fun onMessage(webSocket: WebSocket, text: String) {
+                    if (text.length > MonitorTerminal.MAX_FRAME || frames.trySend(text).isFailure) {
+                        frames.close(IOException("Invalid CF-Monitor terminal frame"))
+                        webSocket.cancel()
+                    }
+                }
+
+                override fun onMessage(webSocket: WebSocket, bytes: ByteString) {
+                    frames.close(IOException("Unexpected CF-Monitor binary frame"))
+                    webSocket.cancel()
+                }
+
+                override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
+                    webSocket.close(1000, null)
+                    if (code == 1000 || code == 1001) frames.close()
+                    else frames.close(IOException("CF-Monitor terminal disconnected"))
+                }
+
+                override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
+                    frames.close(IOException("CF-Monitor terminal connection failed"))
+                }
+            })
+            socket = connection.socket
+            val expiresIn = MonitorTerminal.sessionTimeMillis(connection.expiresAtMillis, System.currentTimeMillis())
+            val completed = withTimeoutOrNull(expiresIn) {
+                for (frame in frames) {
+                    protocol.receive(frame)
+                    when (protocol.status) {
+                        Status.Ready -> if (!currentState.isConnected) {
+                            setState { copy(isConnecting = false, isConnected = true) }
+                        }
+                        Status.Ended -> break
+                        Status.Error -> throw IOException("CF-Monitor terminal failed")
+                        else -> Unit
+                    }
+                }
+                true
+            }
+            if (completed == null) setState { copy(cfError = R.string.monitor_terminal_expired) }
+            return completed == true
+        } finally {
+            cfProtocol = null
+            setState { copy(isConnected = false) }
+            socket?.cancel()
+            frames.cancel()
+        }
+    }
+
+    fun stopCfTerminal() {
+        if (currentState.isCfTerminal && wsJob?.isActive == true) {
+            setState { copy(cfError = R.string.monitor_terminal_ended) }
+            wsJob?.cancel()
+        }
+    }
+
     override fun onDispose() {
+        wsJob?.cancel()
         super.onDispose()
         terminalBridge.session.finishIfRunning()
         sendQueue.close()

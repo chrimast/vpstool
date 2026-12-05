@@ -8,7 +8,10 @@ import com.sekusarisu.yanami.mvi.UiState
 object ClientCreateContract {
 
     data class State(
+            val isCfMonitor: Boolean = false,
+            val isLoading: Boolean = true,
             val name: String = "",
+            val cfCreatedId: String? = null,
             val isSaving: Boolean = false,
             val createdResult: ManagedClientCreateResult? = null,
             val error: String? = null
@@ -16,6 +19,7 @@ object ClientCreateContract {
 
     sealed interface Event : UiEvent {
         data class NameChanged(val value: String) : Event
+        data object Retry : Event
         data object Save : Event
         data object DismissCreatedResult : Event
     }

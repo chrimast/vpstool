@@ -47,7 +47,8 @@ import com.sekusarisu.yanami.ui.screen.client.ClientManagementScreen
 import com.sekusarisu.yanami.ui.screen.nodedetail.NodeDetailScreen
 import com.sekusarisu.yanami.ui.screen.nodelist.NodeListScreen
 import com.sekusarisu.yanami.ui.screen.server.AddServerScreen
-import com.sekusarisu.yanami.ui.screen.server.CfMonitorScreen
+import com.sekusarisu.yanami.ui.screen.server.CfPanelDialogs
+import com.sekusarisu.yanami.ui.screen.server.CfPanelSession
 import com.sekusarisu.yanami.ui.screen.server.ServerListScreen
 import com.sekusarisu.yanami.ui.screen.server.ServerReLoginScreen
 import com.sekusarisu.yanami.ui.screen.server.panelScreen
@@ -145,8 +146,14 @@ class MainActivity : AppCompatActivity() {
                     val screens = initialScreens
                     if (screens != null && authReady) {
                         Navigator(screens) { navigator ->
+                            CfPanelDialogs()
                             val adaptiveInfo = rememberAdaptiveLayoutInfo()
                             val currentScreen = navigator.lastItem
+                            LaunchedEffect(currentScreen) {
+                                if (currentScreen is ServerListScreen || currentScreen is AddServerScreen) {
+                                    CfPanelSession.clear()
+                                }
+                            }
                             if (adaptiveInfo.isTabletLandscape) {
                                 val activeServerFlow = remember { serverRepo.getActiveFlow() }
                                 val activeServer by activeServerFlow.collectAsState(initial = null)
@@ -227,7 +234,6 @@ private enum class MainRailDestination {
 private fun resolveMainRailDestination(screen: Screen): MainRailDestination =
         when (screen) {
             is NodeListScreen,
-            is CfMonitorScreen,
             is NodeDetailScreen,
             is SshTerminalScreen,
             is ClientManagementScreen,
