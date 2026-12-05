@@ -11,5 +11,5 @@
     <string name="cf_monitor_editor_auto_enter_panel_description">アプリの起動時に選択中のパネルを開きます。</string>
     <string name="cf_monitor_editor_unsupported_panel">対応する監視パネルを検出できませんでした。パネルの URL を確認してください。</string>
     <string name="cf_monitor_editor_private_detected">非公開の CF Monitor（%s）を検出しました。パネルを開いてログインしてください。</string>
-    <string name="cf_monitor_editor_memory_only">CF Monitor の認証情報は現在のセッションでのみ使用され、保存されません。</string>
+    <string name="cf_monitor_editor_memory_only">ユーザー名/パスワードとアプリパスワードは端末内に暗号化して保存されます。</string>
 </resources>

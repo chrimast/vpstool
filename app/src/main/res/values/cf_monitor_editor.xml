@@ -11,5 +11,5 @@
     <string name="cf_monitor_editor_auto_enter_panel_description">启动时打开当前选中的面板。</string>
     <string name="cf_monitor_editor_unsupported_panel">未识别到支持的监控面板，请检查面板地址。</string>
     <string name="cf_monitor_editor_private_detected">已识别私有 CF Monitor（%s）。打开后需要登录。</string>
-    <string name="cf_monitor_editor_memory_only">CF Monitor 登录凭据仅用于当前会话，不会保存。</string>
+    <string name="cf_monitor_editor_memory_only">账号密码和 App Password 会加密保存在本机。</string>
 </resources>

@@ -13,7 +13,12 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 internal object CfPanelSession {
-    internal class Login(val server: ServerInstance, val admin: Boolean) {
+    internal class Login(
+        val server: ServerInstance,
+        val admin: Boolean,
+        val username: String = "",
+        val secret: String = ""
+    ) {
         val result = CompletableDeferred<CfMonitorApi>()
     }
 
@@ -36,7 +41,10 @@ internal object CfPanelSession {
             clear()
             owner = key
         }
-        return current ?: CfMonitorApi(server.baseUrl).also { current = it }
+        return current ?: CfMonitorApi(
+            server.baseUrl,
+            appPassword = server.apiKey.takeIf { server.authType == com.sekusarisu.yanami.domain.model.AuthType.API_KEY }
+        ).also { current = it }
     }
 
     fun clear() {
@@ -75,7 +83,38 @@ internal object CfPanelSession {
         loginLock.withLock {
             val api = use(server)
             if ((admin && api.signedIn) || (!admin && api !== failed)) return@withLock api
-            val request = Login(server, admin)
+            var request = Login(
+                server,
+                admin,
+                username = server.username,
+                secret = if (server.authType == com.sekusarisu.yanami.domain.model.AuthType.PASSWORD)
+                    server.password else server.apiKey.orEmpty()
+            )
+            if (server.authType == com.sekusarisu.yanami.domain.model.AuthType.API_KEY && api.appPassword != null) {
+                if (admin) {
+                    request = Login(server, admin = true, username = server.username, secret = "")
+                }
+            }
+            val existingLoginCanOnlyRead = server.authType == com.sekusarisu.yanami.domain.model.AuthType.API_KEY &&
+                api.appPassword != null
+            if (server.authType == com.sekusarisu.yanami.domain.model.AuthType.PASSWORD &&
+                server.username.isNotBlank() && server.password.isNotBlank() && !api.signedIn
+            ) {
+                val candidate = CfMonitorApi(server.baseUrl)
+                try {
+                    candidate.signIn(server.username, server.password, ::verify)
+                    current = candidate
+                    return@withLock candidate
+                } catch (e: IOException) {
+                    candidate.clearSession()
+                    if (!e.isCfAccessDenied()) throw e
+                    request = Login(server, admin, server.username, server.password)
+                }
+            } else if (server.authType == com.sekusarisu.yanami.domain.model.AuthType.API_KEY &&
+                !existingLoginCanOnlyRead
+            ) {
+                request = Login(server, admin)
+            }
             login = request
             try {
                 val replacement = request.result.await()
@@ -114,7 +153,12 @@ internal fun CfPanelDialogs() {
             val scope = rememberCoroutineScope()
             var busy by remember { mutableStateOf(false) }
             var error by remember { mutableStateOf<Int?>(null) }
-            CfMonitorLoginDialog(busy, error, accountOnly = request.admin,
+            CfMonitorLoginDialog(
+                busy = busy,
+                error = error,
+                accountOnly = request.admin,
+                initialUsername = request.username,
+                initialSecret = request.secret,
                 onDismiss = {
                     if (!busy) request.result.completeExceptionally(PublicMonitorHttpException(401))
                 },
@@ -123,12 +167,18 @@ internal fun CfPanelDialogs() {
                     busy = true
                     error = null
                     scope.launch {
-                        val api = CfMonitorApi(request.server.baseUrl, appPassword = secret.takeIf {
-                            method == CfMonitorLoginMethod.AppPassword
-                        })
+                        val api = if (secret.isEmpty() && request.server.authType == com.sekusarisu.yanami.domain.model.AuthType.API_KEY) {
+                            CfMonitorApi(request.server.baseUrl, appPassword = request.server.apiKey)
+                        } else {
+                            CfMonitorApi(request.server.baseUrl, appPassword = secret.takeIf {
+                                method == CfMonitorLoginMethod.AppPassword
+                            })
+                        }
                         var accepted = false
                         try {
-                            if (method == CfMonitorLoginMethod.Account) api.signIn(username, secret, CfPanelSession::verify)
+                            if (method == CfMonitorLoginMethod.Account && secret.isNotEmpty()) {
+                                api.signIn(username, secret, CfPanelSession::verify)
+                            }
                             if (!request.admin) api.nodes(CfPanelSession::verify)
                             accepted = request.result.complete(api)
                         } catch (failure: IOException) {

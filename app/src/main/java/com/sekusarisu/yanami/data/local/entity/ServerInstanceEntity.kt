@@ -7,7 +7,7 @@ import androidx.room.PrimaryKey
 /**
  * Room Entity — 服务端实例
  *
- * Stores panel metadata and encrypted Komari credentials. CF-Monitor credentials stay in memory.
+ * Stores panel metadata and encrypted credentials for both Komari and CF-Monitor.
  */
 @Entity(tableName = "server_instances")
 data class ServerInstanceEntity(

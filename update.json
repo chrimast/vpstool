@@ -1,6 +1,6 @@
 {
-    "versionCode": 9,
-    "versionName": "1.1.0",
-    "downloadUrl": "https://github.com/icylian/Yanami/releases/latest",
-    "changelog": "新增配置备份导入导出；对接管理后台的节点管理、延迟监测管理功能；优化架构和性能。"
+    "versionCode": 14,
+    "versionName": "1.1.4-credentials.1",
+    "downloadUrl": "https://github.com/chrimast/vpstool/releases/tag/v1.1.4-credentials.1",
+    "changelog": "新增 CF-Monitor 账号凭据加密保存、编辑回显与自动登录；保持 Komari 原版的操作体验。"
 }

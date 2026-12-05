@@ -20,15 +20,15 @@ class CfEditorConnectionTest {
     private val panel = DetectedPanel.Cf("https://monitor.example/", "2.8.7 CF-Monitor", false)
 
     @Test
-    fun privateGuestIsRecognizedWithoutLoginOrDashboardRead() = runBlocking {
+    fun guestProfileDoesNotPromptDuringEditorTest() = runBlocking {
         val state = ServerContract.AddState(name = "Private CF", authType = AuthType.GUEST)
         assertNull(panel.openEditorSession(state, verify = { error("Unexpected verification") },
-            createApi = { error("Unexpected request") }))
+            createApi = { error("Guest profile does not open an authenticated session") }))
         assertEquals(ServerType.CF_MONITOR, state.toServerInstance(panel).serverType)
     }
 
     @Test
-    fun passwordUsesExistingLoginVerificationAndPersistsNoCredentials() = runBlocking {
+    fun passwordUsesExistingLoginVerificationAndPreservesCredentialsForEncryptedStorage() = runBlocking {
         val requests = mutableListOf<Request>()
         val client = fixtureClient(requests)
         val state = ServerContract.AddState(name = "Private CF", username = "alice", password = "secret")
@@ -43,15 +43,15 @@ class CfEditorConnectionTest {
         assertEquals("fixture-proof", requests.single { it.url.encodedPath == "/admin/api" }.header("X-Turnstile-Token"))
         assertEquals("Bearer fixture.jwt.token", requests.last().header("Authorization"))
         val saved = state.toServerInstance(panel)
-        assertEquals(AuthType.GUEST, saved.authType)
-        assertEquals("", saved.username)
-        assertEquals("", saved.password)
+        assertEquals(AuthType.PASSWORD, saved.authType)
+        assertEquals("alice", saved.username)
+        assertEquals("secret", saved.password)
         assertNull(saved.apiKey)
         assertNull(saved.sessionToken)
     }
 
     @Test
-    fun apiKeyIsAnAppPasswordForMonitoringReadsOnly() = runBlocking {
+    fun apiKeyIsAnAppPasswordForMonitoringReadsAndIsPreservedForEncryptedStorage() = runBlocking {
         val requests = mutableListOf<Request>()
         val client = fixtureClient(requests)
         val key = "a".repeat(64)
@@ -63,7 +63,7 @@ class CfEditorConnectionTest {
         assertEquals(listOf("/api/config", "/api/servers"), requests.map { it.url.encodedPath })
         assertNull(requests.first().header("X-App-Password"))
         assertEquals(key, requests.last().header("X-App-Password"))
-        assertNull(state.toServerInstance(panel).apiKey)
+        assertEquals(key, state.toServerInstance(panel).apiKey)
     }
 
     private fun fixtureClient(requests: MutableList<Request>) = OkHttpClient.Builder().addInterceptor { chain ->

@@ -43,14 +43,20 @@ internal fun CfMonitorLoginDialog(
     busy: Boolean,
     error: Int?,
     accountOnly: Boolean = false,
+    initialUsername: String = "",
+    initialSecret: String = "",
     onDismiss: () -> Unit,
     onSubmit: (CfMonitorLoginMethod, String, String) -> Unit
 ) {
-    var method by remember(accountOnly) {
-        mutableStateOf(if (accountOnly) CfMonitorLoginMethod.Account else CfMonitorLoginMethod.AppPassword)
+    var method by remember(accountOnly, initialUsername, initialSecret) {
+        mutableStateOf(when {
+            accountOnly || initialUsername.isNotBlank() -> CfMonitorLoginMethod.Account
+            initialSecret.isNotBlank() -> CfMonitorLoginMethod.AppPassword
+            else -> CfMonitorLoginMethod.AppPassword
+        })
     }
-    var username by remember { mutableStateOf("") }
-    var secret by remember(method) { mutableStateOf("") }
+    var username by remember(initialUsername) { mutableStateOf(initialUsername) }
+    var secret by remember(method, initialSecret) { mutableStateOf(initialSecret) }
     val account = method == CfMonitorLoginMethod.Account
     val invalidAppPassword = !account && secret.isNotEmpty() && !appPasswordFormat.matches(secret.trim())
 

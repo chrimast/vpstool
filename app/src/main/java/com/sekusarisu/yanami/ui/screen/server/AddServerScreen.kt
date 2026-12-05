@@ -358,7 +358,7 @@ fun AddServerContent(
 
                 Spacer(modifier = Modifier.height(24.dp))
 
-                if (isCfMonitor && state.authType != AuthType.GUEST) {
+                if (isCfMonitor) {
                     Text(
                         text = stringResource(R.string.cf_monitor_editor_memory_only),
                         style = MaterialTheme.typography.bodyMedium,

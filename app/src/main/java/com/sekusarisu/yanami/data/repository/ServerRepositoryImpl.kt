@@ -252,17 +252,7 @@ class ServerRepositoryImpl(
 
     private fun ServerInstanceEntity.toDomain(): ServerInstance {
         if (serverType == ServerType.CF_MONITOR.name) {
-            return ServerInstance(
-                    id = id,
-                    name = name,
-                    baseUrl = baseUrl,
-                    username = "",
-                    password = "",
-                    isActive = isActive,
-                    createdAt = createdAt,
-                    authType = AuthType.GUEST,
-                    serverType = ServerType.CF_MONITOR
-            )
+            return toCfMonitorDomain(cryptoManager::decrypt)
         }
         return ServerInstance(
                 id = id,
@@ -310,17 +300,7 @@ class ServerRepositoryImpl(
 
     private fun ServerInstance.toEntity(): ServerInstanceEntity {
         if (serverType == ServerType.CF_MONITOR) {
-            return ServerInstanceEntity(
-                    id = id,
-                    name = name,
-                    baseUrl = baseUrl,
-                    encryptedUsername = "",
-                    encryptedPassword = "",
-                    isActive = isActive,
-                    createdAt = createdAt,
-                    authType = AuthType.GUEST.name,
-                    serverType = serverType.name
-            )
+            return toCfMonitorEntity(cryptoManager::encrypt)
         }
         return ServerInstanceEntity(
                 id = if (id == 0L) 0 else id,

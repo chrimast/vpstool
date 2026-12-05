@@ -23,7 +23,7 @@ import okhttp3.WebSocketListener
 /** One CF-Monitor endpoint and its in-memory login session. */
 internal class CfMonitorApi(
     endpoint: String,
-    private val appPassword: String? = null,
+    internal val appPassword: String? = null,
     client: OkHttpClient = PublicMonitorTransport.defaultClient,
     elapsedMillis: () -> Long = SystemClock::elapsedRealtime
 ) {

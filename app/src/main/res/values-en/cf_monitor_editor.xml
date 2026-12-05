@@ -11,5 +11,5 @@
     <string name="cf_monitor_editor_auto_enter_panel_description">Open the active panel when the app starts.</string>
     <string name="cf_monitor_editor_unsupported_panel">No supported monitoring panel was detected. Check the panel URL.</string>
     <string name="cf_monitor_editor_private_detected">Private CF Monitor detected (%s). Sign in after opening the panel.</string>
-    <string name="cf_monitor_editor_memory_only">CF Monitor credentials are used for this session only and are never saved.</string>
+    <string name="cf_monitor_editor_memory_only">Username/password and app passwords are encrypted on this device.</string>
 </resources>
