@@ -94,28 +94,7 @@ class SettingsScreen : Screen {
                                         .verticalScroll(rememberScrollState())
                                         .padding(horizontal = 16.dp)
                 ) {
-                    if (adaptiveInfo.isTabletLandscape) {
-                        Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(24.dp),
-                                verticalAlignment = Alignment.Top
-                        ) {
-                            Column(modifier = Modifier.weight(0.95f)) {
-                                MockOverviewCard()
-                                Spacer(modifier = Modifier.height(8.dp))
-                                MockNodeCardPreview()
-                            }
-                            Column(modifier = Modifier.weight(1.05f)) {
-                                SettingsControls(state = state, onEvent = viewModel::onEvent)
-                            }
-                        }
-                    } else {
-                        MockOverviewCard()
-                        Spacer(modifier = Modifier.height(8.dp))
-                        MockNodeCardPreview()
-                        Spacer(modifier = Modifier.height(20.dp))
-                        SettingsControls(state = state, onEvent = viewModel::onEvent)
-                    }
+                    SettingsControls(state = state, onEvent = viewModel::onEvent)
 
                     Spacer(modifier = Modifier.height(32.dp))
                 }

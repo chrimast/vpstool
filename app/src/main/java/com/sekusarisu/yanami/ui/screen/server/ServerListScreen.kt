@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Build
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -58,6 +59,7 @@ import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import com.sekusarisu.yanami.R
 import com.sekusarisu.yanami.domain.model.ServerInstance
+import com.sekusarisu.yanami.domain.model.ServerType
 import com.sekusarisu.yanami.ui.screen.AdaptiveContentPane
 import com.sekusarisu.yanami.ui.screen.rememberAdaptiveLayoutInfo
 import com.sekusarisu.yanami.ui.screen.settings.SettingsHubScreen
@@ -66,7 +68,7 @@ import com.sekusarisu.yanami.ui.screen.soundClick
 /**
  * 服务端实例列表页面
  *
- * 展示所有已保存的服务端实例，支持添加、切换、删除操作。
+ * 展示所有已保存的面板实例，支持添加、切换、删除操作。
  */
 class ServerListScreen : Screen {
 
@@ -89,9 +91,7 @@ class ServerListScreen : Screen {
                     is ServerContract.Effect.NavigateToAddServer -> {
                         navigator.push(AddServerScreen())
                     }
-                    is ServerContract.Effect.OpenPanel -> {
-                        navigator.push(panelScreen(effect.server))
-                    }
+                    is ServerContract.Effect.OpenPanel -> navigator.push(panelScreen(effect.server))
                     else -> {}
                 }
             }
@@ -146,6 +146,7 @@ class ServerListScreen : Screen {
                             onSelect = { viewModel.onEvent(ServerContract.Event.SelectServer(it)) },
                             onDelete = { viewModel.onEvent(ServerContract.Event.DeleteServer(it)) },
                             onEdit = { navigator.push(AddServerScreen(it)) },
+                            onManage = { navigator.push(MonitorAdminScreen(it.baseUrl)) },
                             modifier = Modifier.fillMaxSize().padding(innerPadding),
                             isTabletLandscape = adaptiveInfo.isTabletLandscape
                     )
@@ -189,6 +190,7 @@ private fun ServerList(
         onSelect: (Long) -> Unit,
         onDelete: (Long) -> Unit,
         onEdit: (Long) -> Unit,
+        onManage: (ServerInstance) -> Unit,
         modifier: Modifier = Modifier,
         isTabletLandscape: Boolean
 ) {
@@ -207,7 +209,8 @@ private fun ServerList(
                         server = server,
                         onSelect = { onSelect(server.id) },
                         onDelete = { onDelete(server.id) },
-                        onEdit = { onEdit(server.id) }
+                        onEdit = { onEdit(server.id) },
+                        onManage = { onManage(server) }
                 )
             }
             item(span = { GridItemSpan(maxLineSpan) }) { Spacer(modifier = Modifier.height(80.dp)) }
@@ -220,7 +223,8 @@ private fun ServerCard(
         server: ServerInstance,
         onSelect: () -> Unit,
         onDelete: () -> Unit,
-        onEdit: () -> Unit
+        onEdit: () -> Unit,
+        onManage: () -> Unit = {}
 ) {
     var showDeleteDialog by remember { mutableStateOf(false) }
 
@@ -266,6 +270,10 @@ private fun ServerCard(
                         overflow = TextOverflow.Ellipsis
                 )
                 Text(
+                    stringResource(if (server.serverType == ServerType.KOMARI) R.string.cf_monitor_editor_type_komari else R.string.server_type_cf_monitor),
+                    style = MaterialTheme.typography.labelMedium
+                )
+                Text(
                         text = server.baseUrl,
                         style = MaterialTheme.typography.bodySmall,
                         color =
@@ -286,6 +294,11 @@ private fun ServerCard(
                         modifier = Modifier.size(24.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
+            }
+            if (server.serverType == ServerType.CF_MONITOR) {
+                IconButton(onClick = soundClick { onManage() }) {
+                    Icon(Icons.Default.Build, contentDescription = stringResource(R.string.monitor_admin_manage))
+                }
             }
             IconButton(onClick = soundClick { onEdit() }) {
                 Icon(
@@ -346,8 +359,6 @@ fun ServerCardPreview() {
         id = 1,
         name = "My Server",
         baseUrl = "https://example.com/api",
-        username = "admin",
-        password = "password",
         isActive = true
     )
     MaterialTheme {

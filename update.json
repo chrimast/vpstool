@@ -2,5 +2,5 @@
     "versionCode": 12,
     "versionName": "1.1.3",
     "downloadUrl": "https://github.com/chrimast/vpstool/releases/tag/v1.1.3",
-    "changelog": "统一 Komari 风格的节点、详情和客户端管理界面；接入 CF-Monitor 客户端管理与远程终端；移除 komari-lite 支持。"
+    "changelog": "保留官方 Komari 1.6.2，沿用 Komari 风格的 CF-Monitor 节点卡片；加入 CF-Monitor 原生管理、DNSHub、WAF 和远程终端。不支持 Komari Lite。"
 }

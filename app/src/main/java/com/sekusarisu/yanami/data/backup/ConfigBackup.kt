@@ -1,20 +1,15 @@
 package com.sekusarisu.yanami.data.backup
 
-import com.sekusarisu.yanami.domain.model.AuthType
-import com.sekusarisu.yanami.domain.model.ServerType
-import com.sekusarisu.yanami.domain.model.TerminalSnippet
 import kotlinx.serialization.Serializable
 
 @Serializable
 data class ConfigBackup(
-        val version: Int = 1,
+        val version: Int = CURRENT_VERSION,
         val exportedAt: Long = System.currentTimeMillis(),
-        val servers: List<BackupServer> = emptyList(),
-        val snippets: List<TerminalSnippet> = emptyList()
+        val servers: List<BackupServer> = emptyList()
 ) {
     companion object {
         const val CURRENT_VERSION = 3
-        const val CF_ONLY_VERSION = 2
     }
 }
 
@@ -22,28 +17,16 @@ data class ConfigBackup(
 data class BackupServer(
         val name: String,
         val baseUrl: String,
-        val username: String = "",
-        val password: String = "",
-        val sessionToken: String? = null,
-        val requires2fa: Boolean = false,
         val isActive: Boolean = false,
         val createdAt: Long = System.currentTimeMillis(),
-        val authType: AuthType = AuthType.PASSWORD,
-        val apiKey: String? = null,
-        val serverType: ServerType = ServerType.KOMARI
+        val serverType: String? = null
 )
 
-data class ConfigExportSummary(
-        val serverCount: Int,
-        val snippetCount: Int
-)
+data class ConfigExportSummary(val serverCount: Int)
 
 data class ConfigImportSummary(
         val addedServerCount: Int,
         val updatedServerCount: Int,
         val skippedServerCount: Int,
-        val addedSnippetCount: Int,
-        val updatedSnippetCount: Int,
-        val skippedSnippetCount: Int,
         val restoredActiveServer: Boolean
 )

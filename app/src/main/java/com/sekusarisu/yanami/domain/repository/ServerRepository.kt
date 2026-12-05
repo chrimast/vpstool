@@ -1,6 +1,8 @@
 package com.sekusarisu.yanami.domain.repository
 
 import com.sekusarisu.yanami.domain.model.ServerInstance
+import com.sekusarisu.yanami.domain.model.ServerType
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.Flow
 
 /** 服务端实例仓库接口 */
@@ -13,10 +15,15 @@ interface ServerRepository {
     fun getAllFlow(): Flow<List<ServerInstance>>
 
     /** 获取当前激活的实例 */
-    suspend fun getActive(): ServerInstance?
+    suspend fun getSelected(): ServerInstance?
+
+    /** Only Komari callers use the legacy authenticated session. */
+    suspend fun getActive(): ServerInstance? = getSelected()?.takeIf { it.serverType == ServerType.KOMARI }
 
     /** 获取当前激活的实例（Flow） */
-    fun getActiveFlow(): Flow<ServerInstance?>
+    fun getSelectedFlow(): Flow<ServerInstance?>
+
+    fun getActiveFlow(): Flow<ServerInstance?> = getSelectedFlow().map { it?.takeIf { server -> server.serverType == ServerType.KOMARI } }
 
     /** 根据 ID 获取实例 */
     suspend fun getById(id: Long): ServerInstance?

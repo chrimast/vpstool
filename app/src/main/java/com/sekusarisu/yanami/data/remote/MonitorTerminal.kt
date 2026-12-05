@@ -32,11 +32,8 @@ internal object MonitorTerminal {
     }
 
     /** Called from the authenticated session owner at connect time. The token is never a navigation argument. */
-    fun connect(
-        base: HttpUrl, nodeId: String, bearer: String, listener: WebSocketListener, proofDeadline: Long? = null
-    ): Connection {
-        val accountExpiry = expiryMillis(bearer) ?: throw IOException("Missing CF-Monitor session expiry")
-        val expires = minOf(accountExpiry, proofDeadline ?: accountExpiry)
+    fun connect(base: HttpUrl, nodeId: String, bearer: String, listener: WebSocketListener): Connection {
+        val expires = expiryMillis(bearer) ?: throw IOException("Missing CF-Monitor session expiry")
         if (expires <= System.currentTimeMillis()) throw IOException("CF-Monitor session expired")
         return Connection(http.newWebSocket(request(base, nodeId, bearer), listener), expires)
     }
@@ -126,7 +123,7 @@ internal object MonitorTerminal {
         }
     }
 
-    const val MAX_FRAME = 96 * 1024
+    private const val MAX_FRAME = 96 * 1024
 
     private fun objectFrom(raw: String) = try {
         Json.parseToJsonElement(raw) as? JsonObject

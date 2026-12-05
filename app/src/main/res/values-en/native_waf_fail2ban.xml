@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="native_waf_fail2ban">Fail2Ban</string>
+    <string name="native_waf_filters">Filter catalog</string>
+    <string name="native_waf_main_active">Main jail is active</string>
+    <string name="native_waf_main_unavailable">Main jail status unavailable or jail not loaded</string>
+    <string name="native_waf_missing_filters">Missing filters: %1$s</string>
+    <string name="native_waf_jail_filter">Filter: %1$s</string>
+    <string name="native_waf_jail_status">Runtime status</string>
+    <string name="native_waf_jail_active">Jail is active</string>
+    <string name="native_waf_jail_unavailable">Jail status unavailable or jail not loaded</string>
+    <string name="native_waf_banned_counts">Currently banned: %1$d · Total banned: %2$d</string>
+    <string name="native_waf_no_filters">No matching filters.</string>
+    <string name="native_waf_filter_panel">Panel-managed filter</string>
+    <string name="native_waf_filter_system">System filter</string>
+    <string name="native_waf_filter_used_by">Used by: %1$s</string>
+    <string name="native_waf_jail_enabled">Enable jail in configuration</string>
+    <string name="native_waf_max_retry">Maximum retries</string>
+    <string name="native_waf_find_time">Detection window (seconds)</string>
+    <string name="native_waf_ban_time">Ban duration (seconds)</string>
+    <string name="native_waf_policy_values">Retries: %1$d · Window: %2$d s · Ban: %3$d s</string>
+    <string name="native_waf_config_enabled">Enabled in configuration</string>
+    <string name="native_waf_config_disabled">Disabled in configuration</string>
+    <string name="native_waf_review">Review changes</string>
+    <string name="native_waf_apply_title">Apply settings for %1$s?</string>
+    <string name="native_waf_apply">Apply configuration</string>
+    <string name="native_waf_apply_note">The Agent will validate and save the managed configuration files. This action does not restart or reload Fail2Ban.</string>
+    <string name="native_waf_policy_saved">Configuration saved and verified.</string>
+</resources>

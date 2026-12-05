@@ -39,22 +39,18 @@ import cafe.adriel.voyager.transitions.SlideTransition
 import com.sekusarisu.yanami.data.local.preferences.UserPreferences
 import com.sekusarisu.yanami.data.local.preferences.UserPreferencesRepository
 import com.sekusarisu.yanami.data.remote.UpdateCheckService
+import com.sekusarisu.yanami.domain.model.ServerInstance
 import com.sekusarisu.yanami.domain.repository.ServerRepository
 import com.sekusarisu.yanami.ui.screen.rememberAdaptiveLayoutInfo
-import com.sekusarisu.yanami.ui.screen.client.ClientCreateScreen
-import com.sekusarisu.yanami.ui.screen.client.ClientEditScreen
-import com.sekusarisu.yanami.ui.screen.client.ClientManagementScreen
-import com.sekusarisu.yanami.ui.screen.nodedetail.NodeDetailScreen
 import com.sekusarisu.yanami.ui.screen.nodelist.NodeListScreen
-import com.sekusarisu.yanami.ui.screen.server.AddServerScreen
-import com.sekusarisu.yanami.ui.screen.server.CfMonitorScreen
-import com.sekusarisu.yanami.ui.screen.server.ServerListScreen
-import com.sekusarisu.yanami.ui.screen.server.ServerReLoginScreen
 import com.sekusarisu.yanami.ui.screen.server.panelScreen
+import com.sekusarisu.yanami.ui.screen.server.AddServerScreen
+import com.sekusarisu.yanami.ui.screen.server.MonitorAdminScreen
+import com.sekusarisu.yanami.ui.screen.server.PublicMonitorScreen
+import com.sekusarisu.yanami.ui.screen.server.ServerListScreen
 import com.sekusarisu.yanami.ui.screen.settings.AboutScreen
 import com.sekusarisu.yanami.ui.screen.settings.SettingsHubScreen
 import com.sekusarisu.yanami.ui.screen.settings.SettingsScreen
-import com.sekusarisu.yanami.ui.screen.terminal.SshTerminalScreen
 import com.sekusarisu.yanami.ui.theme.ThemeColor
 import com.sekusarisu.yanami.ui.theme.YanamiTheme
 import kotlinx.coroutines.flow.first
@@ -95,9 +91,9 @@ class MainActivity : AppCompatActivity() {
             LaunchedEffect(Unit) {
                 val initPrefs = prefsRepo.preferencesFlow.first()
                 val screens = if (initPrefs.autoEnterNodeList) {
-                    val activeServer = serverRepo.getActive()
+                    val activeServer = serverRepo.getSelected()
                     if (activeServer != null) {
-                        listOf(ServerListScreen(), panelScreen(activeServer))
+                        listOf(ServerListScreen(), activeServer.nodesScreen())
                     } else {
                         listOf(ServerListScreen())
                     }
@@ -147,22 +143,27 @@ class MainActivity : AppCompatActivity() {
                         Navigator(screens) { navigator ->
                             val adaptiveInfo = rememberAdaptiveLayoutInfo()
                             val currentScreen = navigator.lastItem
+                            val selectedServer by remember { serverRepo.getSelectedFlow() }.collectAsState(initial = null)
+
                             if (adaptiveInfo.isTabletLandscape) {
-                                val activeServerFlow = remember { serverRepo.getActiveFlow() }
-                                val activeServer by activeServerFlow.collectAsState(initial = null)
                                 Row(
                                     modifier = Modifier
                                         .fillMaxSize()
                                 ) {
                                     MainNavigationRail(
                                             currentScreen = currentScreen,
-                                            hasActiveServer = activeServer != null,
+                                            hasActiveServer = selectedServer != null,
                                             onServersClick = {
                                                 navigator.replaceAll(ServerListScreen())
                                             },
-                                            onPanelClick = {
-                                                activeServer?.let { server ->
-                                                    navigator.replaceAll(listOf(ServerListScreen(), panelScreen(server)))
+                                            onNodesClick = {
+                                                selectedServer?.let { server ->
+                                                    navigator.replaceAll(
+                                                            listOf(
+                                                                    ServerListScreen(),
+                                                                    server.nodesScreen()
+                                                            )
+                                                    )
                                                 }
                                             },
                                             onSettingsClick = {
@@ -218,23 +219,20 @@ class MainActivity : AppCompatActivity() {
     }
 }
 
+private fun ServerInstance.nodesScreen(): Screen = panelScreen(this)
+
 private enum class MainRailDestination {
     SERVERS,
-    PANEL,
+    NODES,
     SETTINGS
 }
 
 private fun resolveMainRailDestination(screen: Screen): MainRailDestination =
         when (screen) {
-            is NodeListScreen,
-            is CfMonitorScreen,
-            is NodeDetailScreen,
-            is SshTerminalScreen,
-            is ClientManagementScreen,
-            is ClientCreateScreen,
-            is ClientEditScreen -> MainRailDestination.PANEL
+            is PublicMonitorScreen -> if (screen.isSaved) MainRailDestination.NODES else MainRailDestination.SERVERS
+            is MonitorAdminScreen, is NodeListScreen -> MainRailDestination.NODES
             is SettingsHubScreen, is SettingsScreen, is AboutScreen -> MainRailDestination.SETTINGS
-            is ServerListScreen, is AddServerScreen, is ServerReLoginScreen -> MainRailDestination.SERVERS
+            is ServerListScreen, is AddServerScreen -> MainRailDestination.SERVERS
             else -> MainRailDestination.SERVERS
         }
 
@@ -243,7 +241,7 @@ private fun MainNavigationRail(
         currentScreen: Screen,
         hasActiveServer: Boolean,
         onServersClick: () -> Unit,
-        onPanelClick: () -> Unit,
+        onNodesClick: () -> Unit,
         onSettingsClick: () -> Unit
 ) {
     val selectedDestination = resolveMainRailDestination(currentScreen)
@@ -259,11 +257,11 @@ private fun MainNavigationRail(
                 label = { Text(stringResource(R.string.server_management)) }
         )
         NavigationRailItem(
-                selected = selectedDestination == MainRailDestination.PANEL,
-                onClick = onPanelClick,
+                selected = selectedDestination == MainRailDestination.NODES,
+                onClick = onNodesClick,
                 enabled = hasActiveServer,
                 icon = { androidx.compose.material3.Icon(Icons.Default.Storage, contentDescription = null) },
-                label = { Text(stringResource(R.string.cf_monitor_editor_active_panel)) }
+                label = { Text(stringResource(R.string.node_list)) }
         )
         NavigationRailItem(
                 selected = selectedDestination == MainRailDestination.SETTINGS,

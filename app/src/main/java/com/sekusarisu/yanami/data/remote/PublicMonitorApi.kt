@@ -62,7 +62,7 @@ internal class PublicMonitorEdgeChallengeException : IOException("Cloudflare edg
 
 internal class PublicMonitorVerificationException : IOException("Public monitor Turnstile verification required")
 
-internal class PublicMonitorApi(
+internal class PublicMonitorApi private constructor(
     private val get: suspend (Request) -> String,
     private val now: () -> Long,
     private val elapsedMillis: () -> Long
@@ -96,12 +96,6 @@ internal class PublicMonitorApi(
             }
         }
 
-    suspend fun node(
-        base: HttpUrl,
-        id: String,
-        verify: (suspend (MonitorTurnstile.Challenge) -> String)? = null
-    ): PublicMonitorNode? = nodes(base, verify).firstOrNull { it.id == id }
-
     suspend fun history(base: HttpUrl, id: String, verify: (suspend (MonitorTurnstile.Challenge) -> String)? = null): List<PublicMonitorSample> =
         withContext(Dispatchers.IO) {
             val response = read(base, "api/history/all", verify) {
@@ -122,32 +116,20 @@ internal class PublicMonitorApi(
         query: HttpUrl.Builder.() -> Unit = {}
     ): JsonElement {
         require(base == parseBase(base.toString())) { "Expected a normalized HTTPS monitor base" }
-        return withGlobalProof(base, verify) { token, _ ->
-            val request = Request.Builder().url(base.endpoint(path, query)).apply {
-                token?.let { header("X-Turnstile-Verified", it) }
-            }.build()
-            parse(get(request), detectHtml = true)
-        }
-    }
-
-    suspend fun <T> withGlobalProof(
-        base: HttpUrl,
-        verify: (suspend (MonitorTurnstile.Challenge) -> String)?,
-        minimumRemainingMillis: Long = 0L,
-        block: suspend (token: String?, remainingMillis: Long?) -> T
-    ): T {
         val current = verification.withLock {
             val cached = proof
-            val maxAge = PROOF_TTL_MS - minimumRemainingMillis
-            if (cached != null && cached.base == base && elapsedMillis() - cached.issuedAt in 0 until maxAge) {
+            if (cached != null && cached.base == base && elapsedMillis() - cached.issuedAt in 0 until PROOF_TTL_MS) {
                 cached
             } else {
                 proof = null
                 verifyGlobal(base, verify)?.also { proof = it }
             }
         }
+        val request = Request.Builder().url(base.endpoint(path, query)).apply {
+            current?.let { header("X-Turnstile-Verified", it.value) }
+        }.build()
         return try {
-            block(current?.value, current?.let { PROOF_TTL_MS - (elapsedMillis() - it.issuedAt) })
+            parse(get(request), detectHtml = true)
         } catch (e: PublicMonitorVerificationException) {
             verification.withLock { if (proof === current) proof = null }
             throw e
@@ -207,13 +189,13 @@ private fun HttpUrl.endpoint(path: String, query: HttpUrl.Builder.() -> Unit = {
 private fun parse(body: String, detectHtml: Boolean = false): JsonElement {
     if (detectHtml && body.trimStart().startsWith("<")) throw PublicMonitorLoginException()
     return try {
-        Json.parseToJsonElement(body)
-    } catch (e: SerializationException) {
-        if (detectHtml && Regex("(?is)<html\\b|<title[^>]*>[^<]*(?:login|sign in|cloudflare monitor)").containsMatchIn(body)) {
-            throw PublicMonitorLoginException()
-        }
-        throw IOException("Invalid monitor response", e)
+    Json.parseToJsonElement(body)
+} catch (e: SerializationException) {
+    if (detectHtml && Regex("(?is)<html\\b|<title[^>]*>[^<]*(?:login|sign in|cloudflare monitor)").containsMatchIn(body)) {
+        throw PublicMonitorLoginException()
     }
+    throw IOException("Invalid monitor response", e)
+}
 }
 
 private fun invalidResponse(): Nothing = throw IOException("Invalid monitor response")
@@ -288,7 +270,7 @@ private fun JsonObject.latencyRoutes(
     }
 }
 
-internal class PublicMonitorTransport(client: OkHttpClient) {
+private class PublicMonitorTransport(client: OkHttpClient) {
     private val http = client.newBuilder()
         .followRedirects(false)
         .retryOnConnectionFailure(false)
@@ -313,7 +295,7 @@ internal class PublicMonitorTransport(client: OkHttpClient) {
                     } catch (_: SerializationException) {
                         null
                     }
-                    if (error == "Turnstile verification failed" || error == "verificationFailed") throw PublicMonitorVerificationException()
+                    if (error == "Turnstile verification failed") throw PublicMonitorVerificationException()
                 }
                 throw PublicMonitorHttpException(response.code)
             }

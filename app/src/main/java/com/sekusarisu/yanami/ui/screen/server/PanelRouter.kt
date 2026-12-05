@@ -8,5 +8,5 @@ import com.sekusarisu.yanami.ui.screen.nodelist.NodeListScreen
 internal fun panelScreen(server: ServerInstance): Screen =
     when (server.serverType) {
         ServerType.KOMARI -> NodeListScreen()
-        ServerType.CF_MONITOR -> CfMonitorScreen(name = server.name, baseUrl = server.baseUrl)
+        ServerType.CF_MONITOR -> PublicMonitorScreen(server.id, server.name, server.baseUrl)
     }

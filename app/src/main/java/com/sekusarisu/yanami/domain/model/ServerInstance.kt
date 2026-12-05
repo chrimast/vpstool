@@ -9,13 +9,13 @@ data class ServerInstance(
         val id: Long = 0,
         val name: String,
         val baseUrl: String,
-        val username: String,
-        val password: String,
+        val username: String = "",
+        val password: String = "",
         val sessionToken: String? = null,
         val requires2fa: Boolean = false,
         val isActive: Boolean = false,
         val createdAt: Long = System.currentTimeMillis(),
-        val authType: AuthType = AuthType.PASSWORD,
+        val authType: AuthType = AuthType.GUEST,
         val apiKey: String? = null,
-        val serverType: ServerType = ServerType.KOMARI
+        val serverType: ServerType = ServerType.CF_MONITOR
 )

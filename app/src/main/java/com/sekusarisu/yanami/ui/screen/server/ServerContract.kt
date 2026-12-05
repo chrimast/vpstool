@@ -18,7 +18,7 @@ object ServerContract {
 
     // ─── 添加实例 State ───
     data class AddState(
-            val serverType: ServerType = ServerType.KOMARI,
+            val serverType: ServerType = ServerType.CF_MONITOR,
             val isLoading: Boolean = false,
             val name: String = "",
             val baseUrl: String = "https://",

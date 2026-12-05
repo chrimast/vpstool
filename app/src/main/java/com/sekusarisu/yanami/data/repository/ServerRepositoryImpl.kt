@@ -47,11 +47,11 @@ class ServerRepositoryImpl(
         return dao.getAllFlow().map { entities -> entities.map { it.toDomain() } }
     }
 
-    override suspend fun getActive(): ServerInstance? {
+    override suspend fun getSelected(): ServerInstance? {
         return dao.getActive()?.toDomain()
     }
 
-    override fun getActiveFlow(): Flow<ServerInstance?> {
+    override fun getSelectedFlow(): Flow<ServerInstance?> {
         return dao.getActiveFlow().map { it?.toDomain() }
     }
 

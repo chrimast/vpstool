@@ -1,4 +1,0 @@
-<resources>
-    <string name="monitor_terminal_paste_title">确认粘贴命令</string>
-    <string name="monitor_terminal_paste_message">粘贴内容包含换行，确认后会直接发送到远程终端并可能执行命令。</string>
-</resources>

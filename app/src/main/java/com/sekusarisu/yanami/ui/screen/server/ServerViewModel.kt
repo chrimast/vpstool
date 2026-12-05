@@ -3,13 +3,14 @@ package com.sekusarisu.yanami.ui.screen.server
 import android.content.Context
 import cafe.adriel.voyager.core.model.screenModelScope
 import com.sekusarisu.yanami.R
-import com.sekusarisu.yanami.data.remote.CfMonitorApi
+import com.sekusarisu.yanami.data.remote.PublicMonitorApi
 import com.sekusarisu.yanami.domain.model.AuthType
 import com.sekusarisu.yanami.domain.model.ServerInstance
 import com.sekusarisu.yanami.domain.model.ServerType
 import com.sekusarisu.yanami.domain.repository.Requires2FAException
 import com.sekusarisu.yanami.domain.repository.ServerRepository
 import com.sekusarisu.yanami.mvi.MviViewModel
+import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
@@ -110,7 +111,9 @@ class AddServerViewModel(
                 }
             }
             is ServerContract.Event.UpdateName -> setState { copy(name = event.name) }
-            is ServerContract.Event.UpdateBaseUrl -> setState { copy(baseUrl = event.url) }
+            is ServerContract.Event.UpdateBaseUrl -> setState {
+                copy(baseUrl = event.url, testResult = null, testError = null)
+            }
             is ServerContract.Event.UpdateUsername -> setState { copy(username = event.username) }
             is ServerContract.Event.UpdatePassword -> setState { copy(password = event.password) }
             is ServerContract.Event.UpdateTwoFaCode -> setState { copy(twoFaCode = event.code) }
@@ -133,7 +136,11 @@ class AddServerViewModel(
 
     private fun testConnection() {
         val state = currentState
-        if (state.serverType != ServerType.KOMARI || state.isTesting) return
+        if (state.isTesting || state.isSaving || state.isLoading) return
+        if (state.serverType == ServerType.CF_MONITOR) {
+            testPublicConnection(state.baseUrl)
+            return
+        }
 
         when (state.authType) {
             AuthType.GUEST -> {
@@ -224,11 +231,30 @@ class AddServerViewModel(
         }
     }
 
+    private fun testPublicConnection(url: String) {
+        val base = PublicMonitorApi.parseBase(url) ?: return
+        setState { copy(isTesting = true, testResult = null, testError = null) }
+        screenModelScope.launch {
+            try {
+                PublicMonitorApi().nodes(base)
+                setState {
+                    if (baseUrl == url) copy(testResult = context.getString(R.string.public_monitor_connected)) else this
+                }
+            } catch (e: IOException) {
+                setState {
+                    if (baseUrl == url) copy(testError = context.getString(publicMonitorErrorMessage(e))) else this
+                }
+            } finally {
+                setState { copy(isTesting = false) }
+            }
+        }
+    }
+
     private fun saveServer() {
         val state = currentState
         if (state.isTesting || (editServerId != null && editingServer == null)) return
         if (state.serverType == ServerType.CF_MONITOR) {
-            val baseUrl = CfMonitorApi.parseBase(state.baseUrl)
+            val baseUrl = PublicMonitorApi.parseBase(state.baseUrl)
             val error = when {
                 state.name.isBlank() -> R.string.add_server_fill_all
                 baseUrl == null -> R.string.cf_monitor_editor_invalid_url

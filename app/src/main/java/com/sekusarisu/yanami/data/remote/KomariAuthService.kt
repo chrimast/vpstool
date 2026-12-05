@@ -74,7 +74,7 @@ class KomariAuthService(private val httpClient: HttpClient) {
             } else {
                 // 尝试解析响应体获取更多信息
                 val responseText = response.bodyAsText()
-                Log.w(TAG, "Login response (no token): $responseText")
+                Log.w(TAG, "Login response did not contain a session cookie")
 
                 // 检查是否需要 2FA
                 if (responseText.contains("2fa", ignoreCase = true) ||
@@ -159,7 +159,7 @@ class KomariAuthService(private val httpClient: HttpClient) {
             val username = result?.get("username")?.jsonPrimitive?.content
 
             val isValid = loggedIn == true && username != "Guest"
-            Log.d(TAG, "Session validation: loggedIn=$loggedIn, username=$username, valid=$isValid")
+            Log.d(TAG, "Session validation: loggedIn=$loggedIn, valid=$isValid")
             isValid
         } catch (e: Exception) {
             Log.w(TAG, "Session validation error: ${e.message}")

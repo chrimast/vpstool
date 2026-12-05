@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="monitor_account_title">アカウントのセキュリティ</string>
+    <string name="monitor_account_username_status">管理者：%1$s</string>
+    <string name="monitor_account_password_set">管理者パスワードは設定済みです。</string>
+    <string name="monitor_account_password_unset">ほかのセキュリティ設定を変更する前に、管理者パスワードを設定してください。現在のログイン用シークレットで認証してください。</string>
+    <string name="monitor_account_dashboard_public">ダッシュボード：公開</string>
+    <string name="monitor_account_dashboard_private">ダッシュボード：非公開</string>
+    <string name="monitor_account_turnstile_off">Turnstile：無効</string>
+    <string name="monitor_account_turnstile_login">Turnstile：ログイン時に必要</string>
+    <string name="monitor_account_turnstile_global">Turnstile：ログイン時と保護された API に必要</string>
+    <string name="monitor_account_turnstile_read_only">アプリで Turnstile による再認証を完了できないため、ここでは設定の確認のみ可能です。</string>
+    <string name="monitor_account_turnstile_failed">Turnstile による再認証を完了できませんでした。現在のパスワードを入力して再試行してください。問題が続く場合は、パネルの認証ページと Turnstile に登録した HTTPS ホスト名をご確認ください。</string>
+    <string name="monitor_account_edit_credentials">ログイン情報を変更</string>
+    <string name="monitor_account_credentials_note">保存後に再ログインが必要です。設定済みのパスワードを保持するには、新しいパスワードの両欄を空にしてください。既存セッションは期限切れになるか無効化するまで有効です。</string>
+    <string name="monitor_account_make_private">ダッシュボードを非公開にする</string>
+    <string name="monitor_account_private_note">公開監視クライアントはノードデータにアクセスできなくなります。現在の管理セッションは維持されます。</string>
+    <string name="monitor_account_revoke_sessions">すべてのセッションを無効化</string>
+    <string name="monitor_account_sessions_note">JWT 署名鍵を更新すると、既存の管理トークンが無効になり、ログアウトします。ユーザー名とパスワードは変わりません。</string>
+    <string name="monitor_account_new_username">管理者ユーザー名</string>
+    <string name="monitor_account_current_password">現在のパスワードまたはログイン用シークレット</string>
+    <string name="monitor_account_new_password">新しいパスワード</string>
+    <string name="monitor_account_confirm_password">新しいパスワードを確認</string>
+    <string name="monitor_account_password_mismatch">新しいパスワードが一致しません。</string>
+    <string name="monitor_account_private_saved">ダッシュボードを非公開にしました。</string>
+    <string name="monitor_account_sessions_saved">署名鍵を更新しました。再度ログインしてください。</string>
+    <string name="monitor_account_credentials_saved">ログイン情報を更新しました。現在のログイン情報で再度ログインしてください。</string>
+    <string name="monitor_account_change_unconfirmed">変更結果を確認できなかったため、ログアウトしました。再ログインして設定を確認してから再試行してください。</string>
+    <string name="monitor_account_stale">アカウント設定が変更されました。再読み込みしてからやり直してください。</string>
+</resources>

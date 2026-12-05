@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="monitor_edge_challenge">A Cloudflare edge challenge blocked the API request. Ask the dashboard administrator to review the access policy for Android clients.</string>
+</resources>

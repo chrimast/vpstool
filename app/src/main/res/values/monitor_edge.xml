@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="monitor_edge_challenge">Cloudflare 边缘挑战拦截了 API 请求。此挑战需要浏览器环境，请联系面板管理员检查安卓客户端的访问策略。</string>
+</resources>

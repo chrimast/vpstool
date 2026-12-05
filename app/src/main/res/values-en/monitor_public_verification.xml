@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <string name="public_monitor_verification_incomplete">Turnstile verification did not complete. Refresh to try again.</string>
+    <string name="public_monitor_verify_after_saving">This panel requires Turnstile verification. Save it, then open the monitor to verify.</string>
+</resources>

@@ -3,6 +3,44 @@
 
     <!-- 通用 -->
     <string name="action_back">返回</string>
+    <string name="server_type_label">服务端类型</string>
+    <string name="server_type_cf_monitor">CF-Monitor（公开）</string>
+    <string name="public_monitor_connected">连接成功，可以读取公开监控数据。</string>
+    <string name="public_monitor_providers">监控面板</string>
+    <string name="monitor_admin_manage">管理客户端</string>
+    <string name="monitor_admin_title">%1$s 客户端</string>
+    <string name="monitor_admin_sign_in">登录</string>
+    <string name="monitor_admin_sign_out">退出登录</string>
+    <string name="monitor_admin_session_only">登录状态不会保存。</string>
+    <string name="monitor_admin_otp">两步验证码（如已启用）</string>
+    <string name="monitor_admin_otp_required">请输入密码和两步验证码。</string>
+    <string name="monitor_admin_turnstile">Turnstile 验证未完成。请重新登录并验证。如果问题持续，请确认面板已提供原生验证页面，且其 HTTPS 域名已获 Turnstile 授权。</string>
+    <string name="monitor_turnstile_title">Turnstile 人机验证</string>
+    <string name="monitor_turnstile_login_prompt">请完成验证以登录面板。</string>
+    <string name="monitor_turnstile_public_prompt">请完成验证以查看公开监控和延迟数据。</string>
+    <string name="monitor_turnstile_global_prompt">登录验证已通过。请再验证一次以访问受保护的面板功能。</string>
+    <string name="monitor_admin_html_challenge">面板返回了网页，未提供可用的管理 API 响应。请核对地址和面板的访问规则。</string>
+    <string name="monitor_admin_initial_list_failed">登录成功，但无法加载节点列表。请重试或检查面板的 API 访问权限。</string>
+    <string name="monitor_admin_browser_failed">无法打开浏览器。</string>
+    <string name="monitor_admin_add">添加客户端</string>
+    <string name="monitor_admin_empty">暂无客户端</string>
+    <string name="monitor_admin_name">客户端名称</string>
+    <string name="monitor_admin_group">分组</string>
+    <string name="monitor_admin_hidden">在公开面板隐藏</string>
+    <string name="monitor_admin_confirm_delete">从此面板删除 %1$s？此操作无法撤销。</string>
+    <string name="monitor_admin_bad_login">登录失败，请检查账号、密码及两步验证码。</string>
+    <string name="monitor_admin_expired">会话已过期或权限已撤销，请重新登录。</string>
+    <string name="monitor_admin_forbidden">面板拒绝了此操作。请检查账号权限和面板访问规则。</string>
+    <string name="monitor_admin_http_error">请求失败（HTTP %1$d）。</string>
+    <string name="monitor_admin_failed">无法确认结果，请先在面板中核对，再重试操作。</string>
+    <string name="public_monitor_hint">输入公开面板的 HTTPS 地址。仅供查看，无需登录，数据需手动刷新。</string>
+    <string name="public_monitor_invalid_url">请输入不含账号、查询参数或片段的 HTTPS 地址。</string>
+    <string name="public_monitor_connect">连接</string>
+    <string name="public_monitor_refresh">刷新</string>
+    <string name="public_monitor_access_denied">无法访问。请使用无需登录或人机验证的公开面板。</string>
+    <string name="public_monitor_login_page">收到的是登录网页而不是服务器数据。请在浏览器登录，或确认填写的是公开面板地址。</string>
+    <string name="public_monitor_load_failed">无法读取监控数据，请检查地址或刷新重试。</string>
+    <string name="public_monitor_history">最近一小时的负载记录</string>
     <string name="action_cancel">取消</string>
     <string name="action_confirm">确认</string>
     <string name="action_delete">删除</string>
@@ -39,7 +77,7 @@
 
     <!-- 添加服务器表单 -->
     <string name="add_server_name_label">服务器名称</string>
-    <string name="add_server_name_hint">例: 我的 Komari</string>
+    <string name="add_server_name_hint">例：我的 CF-Monitor</string>
     <string name="add_server_url_label">服务器地址</string>
     <string name="add_server_url_hint">https://komari.example.com</string>
     <string name="add_server_username_label">用户名</string>
@@ -260,13 +298,13 @@
     <string name="settings_backup">备份</string>
     <string name="settings_others">其他</string>
     <string name="settings_export_config">导出配置</string>
-    <string name="settings_export_config_desc">导出服务器与 snippets 到 JSON 文件</string>
+    <string name="settings_export_config_desc">导出服务器配置到 JSON 文件</string>
     <string name="settings_import_config">导入配置</string>
-    <string name="settings_import_config_desc">从 JSON 文件合并导入服务器与 snippets</string>
-    <string name="settings_export_success">已导出 %1$d 个服务器，%2$d 个 snippets</string>
+    <string name="settings_import_config_desc">从 JSON 文件合并导入服务器配置</string>
+    <string name="settings_export_success">已导出 %1$d 个服务器</string>
     <string name="settings_export_failed">导出失败: %1$s</string>
-    <string name="settings_import_success">导入完成：新增 %1$d / 更新 %2$d 个服务器，新增 %3$d / 更新 %4$d 个 snippets</string>
-    <string name="settings_import_skipped">已跳过 %1$d 个无效服务器，%2$d 个无效 snippets</string>
+    <string name="settings_import_success">导入完成：新增 %1$d / 更新 %2$d 个服务器</string>
+    <string name="settings_import_skipped">已跳过 %1$d 个无效服务器</string>
     <string name="settings_import_failed">导入失败: %1$s</string>
     <string name="settings_backup_unknown_error">未知错误</string>
     <string name="about_title">关于</string>
@@ -366,4 +404,11 @@
     <string name="widget_interval_1h">1 小时</string>
     <string name="widget_interval_3h">3 小时</string>
     <string name="widget_confirm">确认</string>
+    <string name="monitor_admin_web_console">App 内网页控制台</string>
+    <string name="monitor_admin_web_console_failed">网页控制台加载失败，请检查 HTTPS 地址后重试。</string>
+    <string name="console_navigation_blocked">已拦截非受信页面的导航。</string>
+    <string name="console_tls_failed">证书验证失败，已停止加载。</string>
+    <string name="console_transfer_failed">无法完成文件传输。</string>
+    <string name="console_update_webview">请更新 Android 系统 WebView 后重试导出。</string>
+    <string name="console_external_title">在系统浏览器中打开外部链接？</string>
 </resources>

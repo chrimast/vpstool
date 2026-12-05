@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <string name="public_monitor_verification_incomplete">Turnstile 認証を完了できませんでした。更新して再試行してください。</string>
+    <string name="public_monitor_verify_after_saving">このパネルには Turnstile 認証が必要です。保存後、監視パネルを開いて認証を完了してください。</string>
+</resources>

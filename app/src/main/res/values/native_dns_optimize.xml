@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="native_dns_opt_title">优选 IP</string>
+    <string name="native_dns_opt_jobs">优选 IP 定时任务</string>
+    <string name="native_dns_opt_preview">预览候选 IP</string>
+    <string name="native_dns_opt_apply">应用到 DNS</string>
+    <string name="native_dns_opt_apply_warning">服务器会重新获取候选 IP，并可能添加、替换或删除该主机的 DNS 记录。</string>
+    <string name="native_dns_opt_create">新建定时任务</string>
+    <string name="native_dns_opt_edit">编辑定时任务</string>
+    <string name="native_dns_opt_delete">删除定时任务</string>
+    <string name="native_dns_opt_delete_warning">删除任务会停止后续执行，已写入的 DNS 记录会保留。</string>
+    <string name="native_dns_opt_schedule_warning">启用后，服务器会定期同步优选 IP，可能添加、替换或删除该主机的 DNS 记录。</string>
+    <string name="native_dns_opt_pause_warning">停用后，服务器将停止定时同步。已写入的 DNS 记录会保留。</string>
+    <string name="native_dns_opt_disabled_warning">任务会保存为停用状态，服务器不会自动同步 DNS。</string>
+    <string name="native_dns_opt_saved">定时任务已保存。</string>
+    <string name="native_dns_opt_no_ips">没有可用的候选 IP。</string>
+    <string name="native_dns_opt_jobs_hint">要创建任务，请打开域名，再进入「优选 IP」。</string>
+    <string name="native_dns_opt_no_jobs">暂无定时任务。</string>
+    <string name="native_dns_opt_missing_account">找不到此任务的 DNS 账号。</string>
+    <string name="native_dns_opt_last_run">上次执行：%1$s</string>
+    <string name="native_dns_opt_run_failed">上次执行失败。</string>
+    <string name="native_dns_opt_never_run">尚未执行。</string>
+    <string name="native_dns_opt_unknown_result">无法确认上次执行结果。</string>
+    <string name="native_dns_opt_run">立即执行</string>
+    <string name="native_dns_opt_review">检查并保存</string>
+    <string name="native_dns_opt_interval">执行间隔（1–168 小时）</string>
+    <string name="native_dns_opt_interval_display">每 %1$d 小时</string>
+    <string name="native_dns_opt_auto">启用定时执行</string>
+    <string name="native_dns_opt_record_count">每线路记录数（1–5）</string>
+    <string name="native_dns_opt_cdn">CDN</string>
+    <string name="native_dns_opt_family">地址类型</string>
+    <string name="native_dns_opt_ipv6_locked">此服务器无法将已有的 IPv6 任务改为 IPv4。需要 IPv4 时请新建任务。</string>
+    <string name="native_dns_opt_counts">新增 %1$d 条 · 修改 %2$d 条 · 删除 %3$d 条</string>
+</resources>

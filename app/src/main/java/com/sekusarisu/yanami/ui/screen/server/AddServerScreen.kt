@@ -56,7 +56,7 @@ import cafe.adriel.voyager.koin.koinScreenModel
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import com.sekusarisu.yanami.R
-import com.sekusarisu.yanami.data.remote.CfMonitorApi
+import com.sekusarisu.yanami.data.remote.PublicMonitorApi
 import com.sekusarisu.yanami.domain.model.AuthType
 import com.sekusarisu.yanami.domain.model.ServerType
 import com.sekusarisu.yanami.ui.screen.AdaptiveContentPane
@@ -127,7 +127,7 @@ fun AddServerContent(
 ) {
     val adaptiveInfo = rememberAdaptiveLayoutInfo()
     val isCfMonitor = state.serverType == ServerType.CF_MONITOR
-    val invalidCfUrl = isCfMonitor && CfMonitorApi.parseBase(state.baseUrl) == null
+    val invalidCfUrl = isCfMonitor && PublicMonitorApi.parseBase(state.baseUrl) == null
     Scaffold(
             topBar = {
                 TopAppBar(
@@ -226,8 +226,12 @@ fun AddServerContent(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(modifier = Modifier.height(24.dp))
+                ServerConnectionTest(state, !state.isTesting && !state.isSaving && !invalidCfUrl) {
+                    onEvent(ServerContract.Event.TestConnection)
+                }
+                Spacer(modifier = Modifier.height(16.dp))
                 SaveServerButton(
-                    enabled = !state.isSaving && state.name.isNotBlank() && !invalidCfUrl,
+                    enabled = !state.isTesting && !state.isSaving && state.name.isNotBlank() && !invalidCfUrl,
                     isSaving = state.isSaving,
                     onSave = { onEvent(ServerContract.Event.SaveServer) }
                 )
@@ -387,60 +391,7 @@ fun AddServerContent(
                                 AuthType.GUEST -> true
                             }
 
-            FilledTonalButton(
-                    onClick = soundClick { onEvent(ServerContract.Event.TestConnection) },
-                    enabled = testEnabled,
-                    modifier = Modifier.fillMaxWidth()
-            ) {
-                if (state.isTesting) {
-                    CircularProgressIndicator(
-                            modifier = Modifier.size(20.dp),
-                            strokeWidth = 2.dp
-                    )
-                } else {
-                    Icon(Icons.Default.Wifi, contentDescription = null)
-                }
-                Spacer(modifier = Modifier.padding(horizontal = 8.dp))
-                Text(stringResource(R.string.add_server_test_connection))
-            }
-
-            state.testResult?.let { result ->
-                Spacer(modifier = Modifier.height(12.dp))
-                Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        colors =
-                                CardDefaults.cardColors(
-                                        containerColor =
-                                                MaterialTheme.colorScheme.primaryContainer
-                                )
-                ) {
-                    Text(
-                            text = result,
-                            modifier = Modifier.padding(16.dp),
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            style = MaterialTheme.typography.bodyMedium
-                    )
-                }
-            }
-
-            state.testError?.let { error ->
-                Spacer(modifier = Modifier.height(12.dp))
-                Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        colors =
-                                CardDefaults.cardColors(
-                                        containerColor =
-                                                MaterialTheme.colorScheme.errorContainer
-                                )
-                ) {
-                    Text(
-                            text = error,
-                            modifier = Modifier.padding(16.dp),
-                            color = MaterialTheme.colorScheme.onErrorContainer,
-                            style = MaterialTheme.typography.bodyMedium
-                    )
-                }
-            }
+            ServerConnectionTest(state, testEnabled) { onEvent(ServerContract.Event.TestConnection) }
 
             Spacer(modifier = Modifier.height(24.dp))
 
@@ -532,5 +483,67 @@ fun AddServerScreenPreview() {
             onEvent = {},
             onBack = {}
         )
+    }
+}
+
+@Composable
+private fun ServerConnectionTest(
+    state: ServerContract.AddState,
+    enabled: Boolean,
+    onTest: () -> Unit
+) {
+    FilledTonalButton(
+            onClick = soundClick { onTest() },
+            enabled = enabled,
+            modifier = Modifier.fillMaxWidth()
+    ) {
+        if (state.isTesting) {
+            CircularProgressIndicator(
+                    modifier = Modifier.size(20.dp),
+                    strokeWidth = 2.dp
+            )
+        } else {
+            Icon(Icons.Default.Wifi, contentDescription = null)
+        }
+        Spacer(modifier = Modifier.padding(horizontal = 8.dp))
+        Text(stringResource(R.string.add_server_test_connection))
+    }
+
+    state.testResult?.let { result ->
+        Spacer(modifier = Modifier.height(12.dp))
+        Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors =
+                        CardDefaults.cardColors(
+                                containerColor =
+                                        MaterialTheme.colorScheme.primaryContainer
+                        )
+        ) {
+            Text(
+                    text = result,
+                    modifier = Modifier.padding(16.dp),
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    style = MaterialTheme.typography.bodyMedium
+            )
+        }
+    }
+
+    state.testError?.let { error ->
+        Spacer(modifier = Modifier.height(12.dp))
+        Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors =
+                        CardDefaults.cardColors(
+                                containerColor =
+                                        MaterialTheme.colorScheme.errorContainer
+                        )
+        ) {
+            Text(
+                    text = error,
+                    modifier = Modifier.padding(16.dp),
+                    color = MaterialTheme.colorScheme.onErrorContainer,
+                    style = MaterialTheme.typography.bodyMedium
+            )
+        }
     }
 }

@@ -1,0 +1,32 @@
+<resources>
+    <string name="native_admin_region">Region override</string>
+    <string name="native_admin_interface">Network interfaces (comma separated)</string>
+    <string name="native_admin_tags">Tags (comma separated)</string>
+    <string name="native_admin_note">Note</string>
+    <string name="native_admin_mute_offline">Disable offline notifications</string>
+    <string name="native_admin_agent_settings">Agent settings</string>
+    <string name="native_admin_collect">Sample interval (seconds)</string>
+    <string name="native_admin_report">HTTP report interval (seconds)</string>
+    <string name="native_admin_wss_report">WSS report interval (seconds)</string>
+    <string name="native_admin_connection">Connection mode</string>
+    <string name="native_admin_ping">Ping mode</string>
+    <string name="native_admin_reset_day">Traffic reset day (0 disables reset)</string>
+    <string name="native_admin_auto_update">Automatically update agent</string>
+    <string name="native_admin_preserve">Automatic connection mode requires WSS to be enabled on the panel.</string>
+    <string name="native_admin_deploy">Agent installation command</string>
+    <string name="native_admin_invalid">Check the name, note, interfaces and agent settings.</string>
+    <string name="native_admin_secret_warning">The command contains the panel’s agent reporting secret. Keep it private.</string>
+    <string name="native_admin_docker">Docker instead of Linux system install</string>
+    <string name="native_admin_deploy_hint">Review the command and run it on the intended server. It uses the saved configuration.</string>
+    <string name="native_admin_hide_command">Hide command</string>
+    <string name="native_admin_show_command">Reveal command</string>
+    <string name="native_admin_copied">Copied to clipboard</string>
+    <string name="native_admin_copy">Copy command</string>
+    <string name="native_admin_order">Reorder servers</string>
+    <string name="native_admin_select">Select servers</string>
+    <string name="native_admin_delete_selected">Delete selected (%1$d)</string>
+    <string name="native_admin_confirm_batch">Delete the %1$d selected servers?</string>
+    <string name="native_admin_up">Up</string>
+    <string name="native_admin_down">Down</string>
+    <string name="native_admin_web_fallback">Web console for verification and advanced tools</string>
+</resources>

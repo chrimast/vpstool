@@ -111,8 +111,7 @@ class SettingsViewModel(
                         SettingsEffect.ShowToast(
                                 context.getString(
                                         R.string.settings_export_success,
-                                        summary.serverCount,
-                                        summary.snippetCount
+                                        summary.serverCount
                                 )
                         )
                 )
@@ -142,19 +141,16 @@ class SettingsViewModel(
                                 context.getString(
                                         R.string.settings_import_success,
                                         summary.addedServerCount,
-                                        summary.updatedServerCount,
-                                        summary.addedSnippetCount,
-                                        summary.updatedSnippetCount
+                                        summary.updatedServerCount
                                 )
                         )
                 )
-                if (summary.skippedServerCount > 0 || summary.skippedSnippetCount > 0) {
+                if (summary.skippedServerCount > 0) {
                     sendEffect(
                             SettingsEffect.ShowToast(
                                     context.getString(
                                             R.string.settings_import_skipped,
-                                            summary.skippedServerCount,
-                                            summary.skippedSnippetCount
+                                            summary.skippedServerCount
                                     )
                             )
                     )

@@ -1,12 +1,12 @@
 package com.sekusarisu.yanami.di
 
 import androidx.room.Room
-import com.sekusarisu.yanami.BuildConfig
 import com.sekusarisu.yanami.data.backup.ConfigBackupManager
 import com.sekusarisu.yanami.data.local.MIGRATION_2_3
 import com.sekusarisu.yanami.data.local.MIGRATION_3_4
 import com.sekusarisu.yanami.data.local.MIGRATION_4_6
 import com.sekusarisu.yanami.data.local.MIGRATION_5_6
+import com.sekusarisu.yanami.data.local.MIGRATION_6_7
 import com.sekusarisu.yanami.data.local.YanamiDatabase
 import com.sekusarisu.yanami.data.local.crypto.CryptoManager
 import com.sekusarisu.yanami.data.local.preferences.UserPreferencesRepository
@@ -14,7 +14,6 @@ import com.sekusarisu.yanami.data.remote.KomariAdminClientService
 import com.sekusarisu.yanami.data.remote.KomariAdminPingService
 import com.sekusarisu.yanami.data.remote.KomariAuthService
 import com.sekusarisu.yanami.data.remote.KomariRpcService
-import com.sekusarisu.yanami.data.remote.SessionCookieInterceptor
 import com.sekusarisu.yanami.data.remote.SessionManager
 import com.sekusarisu.yanami.data.remote.UpdateCheckService
 import com.sekusarisu.yanami.data.repository.ClientRepositoryImpl
@@ -41,8 +40,6 @@ import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.HttpTimeout
-import io.ktor.client.plugins.logging.LogLevel
-import io.ktor.client.plugins.logging.Logging
 import io.ktor.client.plugins.websocket.WebSockets
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.json.Json
@@ -56,9 +53,9 @@ val appModule = module {
 
     // ─── Network ───
     single {
-        val sessionManager = get<SessionManager>()
         HttpClient(OkHttp) {
-            engine { addInterceptor(SessionCookieInterceptor(sessionManager)) }
+            followRedirects = false
+            engine { config { followRedirects(false); followSslRedirects(false) } }
             install(ContentNegotiation) {
                 json(
                         Json {
@@ -74,17 +71,13 @@ val appModule = module {
                 connectTimeoutMillis = 10_000
                 socketTimeoutMillis = 15_000
             }
-            install(Logging) {
-                level = if (BuildConfig.DEBUG) LogLevel.BODY else LogLevel.NONE
-                sanitizeHeader { name -> name.equals("X-2FA-Code", ignoreCase = true) }
-            }
         }
     }
 
     // ─── Database ───
     single {
         Room.databaseBuilder(androidContext(), YanamiDatabase::class.java, "yanami_database")
-                .addMigrations(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_6, MIGRATION_5_6)
+                .addMigrations(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_6, MIGRATION_5_6, MIGRATION_6_7)
                 .build()
     }
 
@@ -95,7 +88,7 @@ val appModule = module {
 
     // ─── Preferences ───
     single { UserPreferencesRepository(androidContext()) }
-    single { ConfigBackupManager(androidContext(), get(), get()) }
+    single { ConfigBackupManager(androidContext(), get()) }
 
     // ─── Remote Service ───
     single { KomariAuthService(get()) }
