@@ -47,8 +47,10 @@ import com.sekusarisu.yanami.ui.screen.client.ClientManagementScreen
 import com.sekusarisu.yanami.ui.screen.nodedetail.NodeDetailScreen
 import com.sekusarisu.yanami.ui.screen.nodelist.NodeListScreen
 import com.sekusarisu.yanami.ui.screen.server.AddServerScreen
+import com.sekusarisu.yanami.ui.screen.server.CfMonitorScreen
 import com.sekusarisu.yanami.ui.screen.server.ServerListScreen
 import com.sekusarisu.yanami.ui.screen.server.ServerReLoginScreen
+import com.sekusarisu.yanami.ui.screen.server.panelScreen
 import com.sekusarisu.yanami.ui.screen.settings.AboutScreen
 import com.sekusarisu.yanami.ui.screen.settings.SettingsHubScreen
 import com.sekusarisu.yanami.ui.screen.settings.SettingsScreen
@@ -95,7 +97,7 @@ class MainActivity : AppCompatActivity() {
                 val screens = if (initPrefs.autoEnterNodeList) {
                     val activeServer = serverRepo.getActive()
                     if (activeServer != null) {
-                        listOf(ServerListScreen(), NodeListScreen())
+                        listOf(ServerListScreen(), panelScreen(activeServer))
                     } else {
                         listOf(ServerListScreen())
                     }
@@ -145,31 +147,22 @@ class MainActivity : AppCompatActivity() {
                         Navigator(screens) { navigator ->
                             val adaptiveInfo = rememberAdaptiveLayoutInfo()
                             val currentScreen = navigator.lastItem
-                            var hasActiveServer by remember { mutableStateOf(false) }
-
-                            LaunchedEffect(currentScreen) {
-                                hasActiveServer = serverRepo.getActive() != null
-                            }
-
                             if (adaptiveInfo.isTabletLandscape) {
+                                val activeServerFlow = remember { serverRepo.getActiveFlow() }
+                                val activeServer by activeServerFlow.collectAsState(initial = null)
                                 Row(
                                     modifier = Modifier
                                         .fillMaxSize()
                                 ) {
                                     MainNavigationRail(
                                             currentScreen = currentScreen,
-                                            hasActiveServer = hasActiveServer,
+                                            hasActiveServer = activeServer != null,
                                             onServersClick = {
                                                 navigator.replaceAll(ServerListScreen())
                                             },
-                                            onNodesClick = {
-                                                if (hasActiveServer) {
-                                                    navigator.replaceAll(
-                                                            listOf(
-                                                                    ServerListScreen(),
-                                                                    NodeListScreen()
-                                                            )
-                                                    )
+                                            onPanelClick = {
+                                                activeServer?.let { server ->
+                                                    navigator.replaceAll(listOf(ServerListScreen(), panelScreen(server)))
                                                 }
                                             },
                                             onSettingsClick = {
@@ -227,18 +220,19 @@ class MainActivity : AppCompatActivity() {
 
 private enum class MainRailDestination {
     SERVERS,
-    NODES,
+    PANEL,
     SETTINGS
 }
 
 private fun resolveMainRailDestination(screen: Screen): MainRailDestination =
         when (screen) {
             is NodeListScreen,
+            is CfMonitorScreen,
             is NodeDetailScreen,
             is SshTerminalScreen,
             is ClientManagementScreen,
             is ClientCreateScreen,
-            is ClientEditScreen -> MainRailDestination.NODES
+            is ClientEditScreen -> MainRailDestination.PANEL
             is SettingsHubScreen, is SettingsScreen, is AboutScreen -> MainRailDestination.SETTINGS
             is ServerListScreen, is AddServerScreen, is ServerReLoginScreen -> MainRailDestination.SERVERS
             else -> MainRailDestination.SERVERS
@@ -249,7 +243,7 @@ private fun MainNavigationRail(
         currentScreen: Screen,
         hasActiveServer: Boolean,
         onServersClick: () -> Unit,
-        onNodesClick: () -> Unit,
+        onPanelClick: () -> Unit,
         onSettingsClick: () -> Unit
 ) {
     val selectedDestination = resolveMainRailDestination(currentScreen)
@@ -265,11 +259,11 @@ private fun MainNavigationRail(
                 label = { Text(stringResource(R.string.server_management)) }
         )
         NavigationRailItem(
-                selected = selectedDestination == MainRailDestination.NODES,
-                onClick = onNodesClick,
+                selected = selectedDestination == MainRailDestination.PANEL,
+                onClick = onPanelClick,
                 enabled = hasActiveServer,
                 icon = { androidx.compose.material3.Icon(Icons.Default.Storage, contentDescription = null) },
-                label = { Text(stringResource(R.string.node_list)) }
+                label = { Text(stringResource(R.string.cf_monitor_editor_active_panel)) }
         )
         NavigationRailItem(
                 selected = selectedDestination == MainRailDestination.SETTINGS,

@@ -4,6 +4,9 @@ import androidx.room.Room
 import com.sekusarisu.yanami.BuildConfig
 import com.sekusarisu.yanami.data.backup.ConfigBackupManager
 import com.sekusarisu.yanami.data.local.MIGRATION_2_3
+import com.sekusarisu.yanami.data.local.MIGRATION_3_4
+import com.sekusarisu.yanami.data.local.MIGRATION_4_6
+import com.sekusarisu.yanami.data.local.MIGRATION_5_6
 import com.sekusarisu.yanami.data.local.YanamiDatabase
 import com.sekusarisu.yanami.data.local.crypto.CryptoManager
 import com.sekusarisu.yanami.data.local.preferences.UserPreferencesRepository
@@ -73,6 +76,7 @@ val appModule = module {
             }
             install(Logging) {
                 level = if (BuildConfig.DEBUG) LogLevel.BODY else LogLevel.NONE
+                sanitizeHeader { name -> name.equals("X-2FA-Code", ignoreCase = true) }
             }
         }
     }
@@ -80,7 +84,7 @@ val appModule = module {
     // ─── Database ───
     single {
         Room.databaseBuilder(androidContext(), YanamiDatabase::class.java, "yanami_database")
-                .addMigrations(MIGRATION_2_3)
+                .addMigrations(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_6, MIGRATION_5_6)
                 .build()
     }
 
@@ -128,5 +132,5 @@ val appModule = module {
     factory { SettingsViewModel(get(), get(), androidContext()) }
     factory { AboutViewModel(get(), androidContext()) }
     factory { (uuid: String) -> NodeDetailViewModel(uuid, get(), get(), get(), androidContext()) }
-    factory { (uuid: String) -> SshTerminalViewModel(uuid, get(), get(), get(), get(), get()) }
+    factory { (uuid: String) -> SshTerminalViewModel(uuid, get(), get(), get(), get()) }
 }

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cf_monitor_editor_panel_type">Panel type</string>
+    <string name="cf_monitor_editor_type_komari">Komari</string>
+    <string name="cf_monitor_editor_type_cf_monitor">CF Monitor</string>
+    <string name="cf_monitor_editor_url_hint">https://monitor.example.com</string>
+    <string name="cf_monitor_editor_invalid_url">Enter a valid HTTPS panel URL without credentials or query parameters.</string>
+    <string name="cf_monitor_editor_sign_in_on_open">If the panel requires sign-in, you can sign in after opening it.</string>
+    <string name="cf_monitor_editor_active_panel">Active panel</string>
+    <string name="cf_monitor_editor_auto_enter_panel">Open panel at startup</string>
+    <string name="cf_monitor_editor_auto_enter_panel_description">Open the active panel when the app starts.</string>
+</resources>

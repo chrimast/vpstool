@@ -2,6 +2,7 @@ package com.sekusarisu.yanami.ui.screen.server
 
 import com.sekusarisu.yanami.domain.model.AuthType
 import com.sekusarisu.yanami.domain.model.ServerInstance
+import com.sekusarisu.yanami.domain.model.ServerType
 import com.sekusarisu.yanami.mvi.UiEffect
 import com.sekusarisu.yanami.mvi.UiEvent
 import com.sekusarisu.yanami.mvi.UiState
@@ -17,6 +18,8 @@ object ServerContract {
 
     // ─── 添加实例 State ───
     data class AddState(
+            val serverType: ServerType = ServerType.KOMARI,
+            val isLoading: Boolean = false,
             val name: String = "",
             val baseUrl: String = "https://",
             val username: String = "",
@@ -38,6 +41,7 @@ object ServerContract {
         data class DeleteServer(val id: Long) : Event
 
         // 添加实例事件
+        data class UpdateServerType(val serverType: ServerType) : Event
         data class UpdateName(val name: String) : Event
         data class UpdateBaseUrl(val url: String) : Event
         data class UpdateUsername(val username: String) : Event
@@ -54,8 +58,8 @@ object ServerContract {
         data class ShowToast(val message: String) : Effect
         data object NavigateToAddServer : Effect
         data object NavigateBack : Effect
-        data object ServerSaved : Effect
+        data class ServerSaved(val server: ServerInstance) : Effect
         data object ServerUpdated : Effect
-        data object NavigateToNodeList : Effect
+        data class OpenPanel(val server: ServerInstance) : Effect
     }
 }

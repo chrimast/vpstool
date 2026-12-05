@@ -11,27 +11,23 @@ import org.junit.Assert.*
  */
 class ExampleUnitTest {
     @Test
-    fun komariLiteInstallSourcesAreUsed() {
+    fun komariInstallSourcesAreOfficialOnAllPlatforms() {
         val source =
                 java.io.File(
                                 "src/main/java/com/sekusarisu/yanami/ui/screen/client/ClientInstallCommandDialog.kt"
                         )
                         .readText()
-        assertTrue(source.contains("raw.githubusercontent.com/nuomiiiii/komari-agent"))
-        assertFalse(source.contains("raw.githubusercontent.com/komari-monitor/komari-agent"))
+        val official = "https://raw.githubusercontent.com/komari-monitor/komari-agent/refs/heads/main"
+        assertTrue(source.contains("wget -qO- $official/install.sh"))
+        assertTrue(source.contains("iwr '$official/install.ps1'"))
+        assertTrue(source.contains("curl -sL $official/install.sh"))
     }
 
     @Test
-    fun remoteEndpointUsesAdminSessionHandshake() {
-        val source =
-                java.io.File(
-                                "src/main/java/com/sekusarisu/yanami/ui/screen/terminal/SshTerminalViewModel.kt"
-                        )
-                        .readText()
-        assertTrue(source.contains("/api/admin/client/remote"))
-        assertTrue(source.contains("session_id"))
-        assertTrue(source.contains("browserTicket"))
-        assertFalse(source.contains("/api/admin/client/\u0024uuid/terminal"))
+    fun komariTerminalDoesNotRequestARemoteSessionTicket() {
+        val sourceRoot = java.io.File("src/main/java/com/sekusarisu/yanami")
+        val viewModel = sourceRoot.resolve("ui/screen/terminal/SshTerminalViewModel.kt").readText()
+        assertFalse(viewModel.contains("createRemoteSession"))
     }
 
     @Test

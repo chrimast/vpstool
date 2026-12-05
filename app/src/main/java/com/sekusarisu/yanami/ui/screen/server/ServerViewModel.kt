@@ -3,11 +3,14 @@ package com.sekusarisu.yanami.ui.screen.server
 import android.content.Context
 import cafe.adriel.voyager.core.model.screenModelScope
 import com.sekusarisu.yanami.R
+import com.sekusarisu.yanami.data.remote.CfMonitorApi
 import com.sekusarisu.yanami.domain.model.AuthType
 import com.sekusarisu.yanami.domain.model.ServerInstance
+import com.sekusarisu.yanami.domain.model.ServerType
 import com.sekusarisu.yanami.domain.repository.Requires2FAException
 import com.sekusarisu.yanami.domain.repository.ServerRepository
 import com.sekusarisu.yanami.mvi.MviViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
@@ -42,11 +45,16 @@ class ServerListViewModel(private val repository: ServerRepository, private val 
     private fun activateServer(id: Long) {
         screenModelScope.launch {
             try {
+                val server = repository.getById(id)
+                if (server == null) {
+                    sendEffect(ServerContract.Effect.ShowToast(context.getString(R.string.error_no_server_selected)))
+                    return@launch
+                }
                 repository.setActive(id)
                 sendEffect(
                         ServerContract.Effect.ShowToast(context.getString(R.string.server_switched))
                 )
-                sendEffect(ServerContract.Effect.NavigateToNodeList)
+                sendEffect(ServerContract.Effect.OpenPanel(server))
             } catch (e: Exception) {
                 sendEffect(
                         ServerContract.Effect.ShowToast(
@@ -82,7 +90,7 @@ class AddServerViewModel(
         private val context: Context
 ) :
         MviViewModel<ServerContract.AddState, ServerContract.Event, ServerContract.Effect>(
-                ServerContract.AddState()
+                ServerContract.AddState(isLoading = editServerId != null)
         ) {
 
     private var editingServer: ServerInstance? = null
@@ -94,7 +102,13 @@ class AddServerViewModel(
     }
 
     override fun onEvent(event: ServerContract.Event) {
+        if (currentState.isLoading || currentState.isSaving) return
         when (event) {
+            is ServerContract.Event.UpdateServerType -> {
+                if (editServerId == null && !currentState.isTesting) {
+                    setState { copy(serverType = event.serverType, testResult = null, testError = null) }
+                }
+            }
             is ServerContract.Event.UpdateName -> setState { copy(name = event.name) }
             is ServerContract.Event.UpdateBaseUrl -> setState { copy(baseUrl = event.url) }
             is ServerContract.Event.UpdateUsername -> setState { copy(username = event.username) }
@@ -119,6 +133,7 @@ class AddServerViewModel(
 
     private fun testConnection() {
         val state = currentState
+        if (state.serverType != ServerType.KOMARI || state.isTesting) return
 
         when (state.authType) {
             AuthType.GUEST -> {
@@ -211,6 +226,31 @@ class AddServerViewModel(
 
     private fun saveServer() {
         val state = currentState
+        if (state.isTesting || (editServerId != null && editingServer == null)) return
+        if (state.serverType == ServerType.CF_MONITOR) {
+            val baseUrl = CfMonitorApi.parseBase(state.baseUrl)
+            val error = when {
+                state.name.isBlank() -> R.string.add_server_fill_all
+                baseUrl == null -> R.string.cf_monitor_editor_invalid_url
+                else -> null
+            }
+            if (error != null) {
+                sendEffect(ServerContract.Effect.ShowToast(context.getString(error)))
+                return
+            }
+            persistServer(
+                ServerInstance(
+                    name = state.name.trim(),
+                    baseUrl = checkNotNull(baseUrl).toString(),
+                    username = "",
+                    password = "",
+                    authType = AuthType.GUEST,
+                    serverType = ServerType.CF_MONITOR
+                ),
+                twoFaCode = null
+            )
+            return
+        }
 
         when (state.authType) {
             AuthType.GUEST -> {
@@ -249,23 +289,27 @@ class AddServerViewModel(
             }
         }
 
-        setState { copy(isSaving = true) }
+        persistServer(
+            ServerInstance(
+                name = state.name.trim(),
+                baseUrl = state.baseUrl.trim().trimEnd('/'),
+                username = state.username.trim(),
+                password = state.password,
+                requires2fa = state.show2faField,
+                authType = state.authType,
+                apiKey = state.apiKey.ifBlank { null },
+                serverType = ServerType.KOMARI
+            ),
+            twoFaCode = state.twoFaCode.ifBlank { null }
+        )
+    }
 
+    private fun persistServer(normalizedInstance: ServerInstance, twoFaCode: String?) {
+        setState { copy(isSaving = true) }
         screenModelScope.launch {
             try {
-                val normalizedInstance =
-                        ServerInstance(
-                                name = state.name.trim(),
-                                baseUrl = state.baseUrl.trim().trimEnd('/'),
-                                username = state.username.trim(),
-                                password = state.password,
-                                requires2fa = state.show2faField,
-                                authType = state.authType,
-                                apiKey = state.apiKey.ifBlank { null }
-                        )
-
-                if (editingServer != null) {
-                    val original = editingServer!!
+                val original = editingServer
+                if (original != null) {
                     val authChanged =
                             original.baseUrl != normalizedInstance.baseUrl ||
                                     original.username != normalizedInstance.username ||
@@ -291,18 +335,22 @@ class AddServerViewModel(
                     val id = repository.add(normalizedInstance)
                     repository.setActive(id)
 
-                    // 尝试登录获取 session_token 并持久化（API_KEY 模式下设置 session）
-                    try {
-                        val savedInstance = normalizedInstance.copy(id = id)
-                        val twoFaCode = state.twoFaCode.ifBlank { null }
-                        repository.login(savedInstance, twoFaCode)
-                    } catch (e: Exception) {
-                        android.util.Log.w("AddServerVM", "Initial login failed: ${e.message}")
+                    val savedInstance = normalizedInstance.copy(id = id, isActive = true)
+                    if (savedInstance.serverType == ServerType.KOMARI) {
+                        try {
+                            repository.login(savedInstance, twoFaCode)
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            android.util.Log.w("AddServerVM", "Initial login failed: ${e.message}")
+                        }
                     }
 
                     setState { copy(isSaving = false) }
-                    sendEffect(ServerContract.Effect.ServerSaved)
+                    sendEffect(ServerContract.Effect.ServerSaved(savedInstance))
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 setState { copy(isSaving = false) }
                 sendEffect(
@@ -316,10 +364,23 @@ class AddServerViewModel(
 
     private fun loadEditingServer(id: Long) {
         screenModelScope.launch {
-            val server = repository.getById(id) ?: return@launch
+            val server = try {
+                repository.getById(id)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                null
+            }
+            if (server == null) {
+                sendEffect(ServerContract.Effect.ShowToast(context.getString(R.string.error_no_server_selected)))
+                sendEffect(ServerContract.Effect.NavigateBack)
+                return@launch
+            }
             editingServer = server
             setState {
                 copy(
+                        isLoading = false,
+                        serverType = server.serverType,
                         name = server.name,
                         baseUrl = server.baseUrl,
                         username = server.username,

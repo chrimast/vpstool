@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cf_monitor_editor_panel_type">面板类型</string>
+    <string name="cf_monitor_editor_type_komari">Komari</string>
+    <string name="cf_monitor_editor_type_cf_monitor">CF Monitor</string>
+    <string name="cf_monitor_editor_url_hint">https://monitor.example.com</string>
+    <string name="cf_monitor_editor_invalid_url">请输入有效的 HTTPS 面板地址，地址中不要包含账号、密码或查询参数。</string>
+    <string name="cf_monitor_editor_sign_in_on_open">如果面板需要登录，打开后可在应用内登录。</string>
+    <string name="cf_monitor_editor_active_panel">当前面板</string>
+    <string name="cf_monitor_editor_auto_enter_panel">启动时打开面板</string>
+    <string name="cf_monitor_editor_auto_enter_panel_description">启动时打开当前选中的面板。</string>
+</resources>

@@ -11,6 +11,7 @@ object SshTerminalContract {
     data class State(
             val isConnecting: Boolean = true,
             val isConnected: Boolean = false,
+            val needsTerminalCode: Boolean = false,
             val error: String? = null,
             val fontSize: Int = 20,
             val ctrlActive: Boolean = false,

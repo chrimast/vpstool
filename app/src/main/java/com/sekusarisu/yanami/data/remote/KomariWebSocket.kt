@@ -72,11 +72,13 @@ internal suspend fun HttpClient.connectKomariWebSocket(
         endpoint: KomariWebSocketEndpoint,
         sessionToken: String,
         authType: AuthType,
+        twoFactorCode: String? = null,
         block: suspend DefaultClientWebSocketSession.() -> Unit
 ) {
     val requestBuilder: HttpRequestBuilder.() -> Unit = {
         applyAuth(sessionToken, authType)
         header("Origin", endpoint.origin)
+        twoFactorCode?.let { header("X-2FA-Code", it) }
     }
 
     if (endpoint.isSecure) {
@@ -107,6 +109,7 @@ internal suspend fun HttpClient.runKomariWebSocketLifecycle(
         maxReconnectDelayMs: Long? = reconnectDelayMs,
         reconnectJitterMs: Long = 0,
         reconnectOnNormalClose: Boolean = false,
+        twoFactorCode: String? = null,
         block: suspend DefaultClientWebSocketSession.() -> Unit
 ) {
     var reconnectAttempt = 0
@@ -115,7 +118,7 @@ internal suspend fun HttpClient.runKomariWebSocketLifecycle(
         var nextReconnectDelayMs: Long? = null
         try {
             Log.d(loggerTag, "WebSocket connecting to ${endpoint.displayUrl}")
-            connectKomariWebSocket(endpoint, sessionToken, authType, block)
+            connectKomariWebSocket(endpoint, sessionToken, authType, twoFactorCode, block)
             shouldReconnect = reconnectOnNormalClose && reconnectDelayMs != null
             if (!shouldReconnect) {
                 return

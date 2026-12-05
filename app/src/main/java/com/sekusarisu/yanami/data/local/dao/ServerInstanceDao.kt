@@ -51,6 +51,6 @@ interface ServerInstanceDao {
     suspend fun activateById(id: Long)
 
     /** 更新缓存的 session_token */
-    @Query("UPDATE server_instances SET encrypted_session_token = :encryptedToken WHERE id = :id")
+    @Query("UPDATE server_instances SET encrypted_session_token = :encryptedToken WHERE id = :id AND server_type = 'KOMARI'")
     suspend fun updateSessionToken(id: Long, encryptedToken: String?)
 }

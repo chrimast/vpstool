@@ -136,8 +136,8 @@ class SettingsHubScreen : Screen {
                 // ── 自动进入节点列表 ──
                 SettingsToggleItem(
                     icon = Icons.Default.RocketLaunch,
-                    title = stringResource(R.string.settings_auto_enter_nodelist),
-                    subtitle = stringResource(R.string.settings_auto_enter_nodelist_desc),
+                    title = stringResource(R.string.cf_monitor_editor_auto_enter_panel),
+                    subtitle = stringResource(R.string.cf_monitor_editor_auto_enter_panel_description),
                     checked = state.autoEnterNodeList,
                     onCheckedChange = { viewModel.onEvent(SettingsEvent.SetAutoEnterNodeList(it)) }
                 )

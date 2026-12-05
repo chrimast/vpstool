@@ -10,6 +10,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import com.sekusarisu.yanami.domain.model.ServerType
 import com.sekusarisu.yanami.domain.repository.NodeRepository
 import com.sekusarisu.yanami.domain.repository.ServerRepository
 import kotlinx.serialization.json.Json
@@ -30,6 +31,10 @@ class WidgetUpdateWorker(
             val server = serverRepository.getActive()
             if (server == null) {
                 updateAllWidgets(WidgetState(isLoading = false, error = "无活跃服务器"))
+                return Result.success()
+            }
+            if (server.serverType != ServerType.KOMARI) {
+                updateAllWidgets(WidgetState(isLoading = false, serverName = server.name, error = "小组件仅支持 Komari"))
                 return Result.success()
             }
 

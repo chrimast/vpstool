@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cf_monitor_title">CF-Monitor</string>
+    <string name="cf_monitor_invalid_url">Enter a valid HTTPS address for CF-Monitor.</string>
+    <string name="cf_monitor_sign_in">Sign in</string>
+    <string name="cf_monitor_sign_out">Sign out</string>
+    <string name="cf_monitor_refresh">Refresh</string>
+    <string name="cf_monitor_no_nodes">No nodes are available.</string>
+    <string name="cf_monitor_history">History · Last hour</string>
+    <string name="cf_monitor_sign_in_denied">Sign-in was denied. Check your credentials and try again.</string>
+    <string name="cf_monitor_edge_challenge">Cloudflare blocked the dashboard request. Check the site’s Cloudflare settings.</string>
+    <string name="cf_monitor_verify_incomplete">Verification did not complete. Try again.</string>
+    <string name="cf_monitor_access_denied">Access denied. Sign in to view this dashboard.</string>
+    <string name="cf_monitor_load_failed">Could not load CF-Monitor data. Check the connection and try again.</string>
+    <string name="cf_monitor_app_password">App password</string>
+    <string name="cf_monitor_account">Username and password</string>
+    <string name="cf_monitor_username">Username</string>
+    <string name="cf_monitor_app_password_format">Enter 64 lowercase hexadecimal characters.</string>
+    <string name="cf_monitor_verify_title">Cloudflare verification</string>
+    <string name="cf_monitor_verify_login">Complete verification to sign in.</string>
+    <string name="cf_monitor_verify_dashboard">Complete verification to view the dashboard.</string>
+</resources>

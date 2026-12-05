@@ -43,7 +43,6 @@ import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import com.sekusarisu.yanami.R
 import com.sekusarisu.yanami.ui.screen.AdaptiveContentPane
-import com.sekusarisu.yanami.ui.screen.nodelist.NodeListScreen
 import com.sekusarisu.yanami.ui.screen.rememberAdaptiveLayoutInfo
 import com.sekusarisu.yanami.ui.screen.soundClick
 import org.koin.core.parameter.parametersOf
@@ -66,9 +65,8 @@ class ServerReLoginScreen(private val serverId: Long, private val forceTwoFa: Bo
                     is ServerReLoginContract.Effect.ShowToast -> {
                         Toast.makeText(context, effect.message, Toast.LENGTH_SHORT).show()
                     }
-                    is ServerReLoginContract.Effect.NavigateToNodeList -> {
-                        navigator.pop()
-                        navigator.push(NodeListScreen())
+                    is ServerReLoginContract.Effect.OpenPanel -> {
+                        navigator.replace(panelScreen(effect.server))
                     }
                 }
             }

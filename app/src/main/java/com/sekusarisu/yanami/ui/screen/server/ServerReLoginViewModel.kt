@@ -4,6 +4,7 @@ import android.content.Context
 import cafe.adriel.voyager.core.model.screenModelScope
 import com.sekusarisu.yanami.R
 import com.sekusarisu.yanami.domain.model.ServerInstance
+import com.sekusarisu.yanami.domain.model.ServerType
 import com.sekusarisu.yanami.domain.repository.Requires2FAException
 import com.sekusarisu.yanami.domain.repository.ServerRepository
 import com.sekusarisu.yanami.mvi.MviViewModel
@@ -54,6 +55,10 @@ class ServerReLoginViewModel(
                 return@launch
             }
 
+            if (target.serverType == ServerType.CF_MONITOR) {
+                sendEffect(ServerReLoginContract.Effect.OpenPanel(target))
+                return@launch
+            }
             server = target
             setState {
                 copy(
@@ -124,7 +129,7 @@ class ServerReLoginViewModel(
                                 context.getString(R.string.server_relogin_success)
                         )
                 )
-                sendEffect(ServerReLoginContract.Effect.NavigateToNodeList)
+                sendEffect(ServerReLoginContract.Effect.OpenPanel(currentServer))
             } catch (e: Requires2FAException) {
                 repository.updateRequires2fa(currentServer.id, true)
                 setState {

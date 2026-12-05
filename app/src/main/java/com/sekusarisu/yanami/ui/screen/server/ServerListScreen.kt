@@ -59,7 +59,6 @@ import cafe.adriel.voyager.navigator.currentOrThrow
 import com.sekusarisu.yanami.R
 import com.sekusarisu.yanami.domain.model.ServerInstance
 import com.sekusarisu.yanami.ui.screen.AdaptiveContentPane
-import com.sekusarisu.yanami.ui.screen.nodelist.NodeListScreen
 import com.sekusarisu.yanami.ui.screen.rememberAdaptiveLayoutInfo
 import com.sekusarisu.yanami.ui.screen.settings.SettingsHubScreen
 import com.sekusarisu.yanami.ui.screen.soundClick
@@ -67,7 +66,7 @@ import com.sekusarisu.yanami.ui.screen.soundClick
 /**
  * 服务端实例列表页面
  *
- * 展示所有已保存的 Komari 服务端实例，支持添加、切换、删除操作。
+ * 展示所有已保存的服务端实例，支持添加、切换、删除操作。
  */
 class ServerListScreen : Screen {
 
@@ -90,8 +89,8 @@ class ServerListScreen : Screen {
                     is ServerContract.Effect.NavigateToAddServer -> {
                         navigator.push(AddServerScreen())
                     }
-                    is ServerContract.Effect.NavigateToNodeList -> {
-                        navigator.push(NodeListScreen())
+                    is ServerContract.Effect.OpenPanel -> {
+                        navigator.push(panelScreen(effect.server))
                     }
                     else -> {}
                 }

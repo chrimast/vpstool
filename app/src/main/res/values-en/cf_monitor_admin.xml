@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cf_monitor_admin_title">Manage clients</string>
+    <string name="cf_monitor_admin_sign_in">Sign in as administrator</string>
+    <string name="cf_monitor_admin_account_required">Your administrator session expired. Sign in again.</string>
+    <string name="cf_monitor_admin_add">Add client</string>
+    <string name="cf_monitor_admin_edit">Edit client</string>
+    <string name="cf_monitor_admin_empty">No clients yet. Select Add client to get started.</string>
+    <string name="cf_monitor_admin_node_actions">Actions for %1$s</string>
+    <string name="cf_monitor_admin_name">Name</string>
+    <string name="cf_monitor_admin_group">Group</string>
+    <string name="cf_monitor_admin_region">Region override</string>
+    <string name="cf_monitor_admin_interface">Network interfaces (comma-separated)</string>
+    <string name="cf_monitor_admin_tags">Tags (comma-separated)</string>
+    <string name="cf_monitor_admin_note">Note</string>
+    <string name="cf_monitor_admin_hidden">Hidden from dashboard</string>
+    <string name="cf_monitor_admin_delete_title">Delete %1$s?</string>
+    <string name="cf_monitor_admin_delete_message">This removes the client and its monitoring history from the panel.</string>
+    <string name="cf_monitor_admin_disable_message">Disable remote terminal access for this client.</string>
+    <string name="cf_monitor_admin_invalid">The panel rejected the input. Check the fields and try again.</string>
+    <string name="cf_monitor_admin_denied">This account does not have permission for this action.</string>
+    <string name="cf_monitor_admin_missing">This client was not found. Refresh the list.</string>
+    <string name="cf_monitor_admin_failed">The request failed. Check the connection and refresh the list.</string>
+    <string name="monitor_terminal_title">Terminal</string>
+    <string name="monitor_terminal_confirm">Connect to %1$s</string>
+    <string name="monitor_terminal_intro">The terminal runs with the agent’s permissions. Confirm this is the client you want to access.</string>
+    <string name="monitor_terminal_connect">Connect</string>
+    <string name="monitor_terminal_disconnect">Disconnect</string>
+    <string name="monitor_terminal_close">Close</string>
+    <string name="monitor_terminal_waiting">Waiting for the client agent…</string>
+    <string name="monitor_terminal_opening">Opening terminal…</string>
+    <string name="monitor_terminal_ready">Terminal connected</string>
+    <string name="monitor_terminal_ended">Terminal disconnected</string>
+    <string name="monitor_terminal_failed">Connection failed. Check your sign-in, the client agent, and the panel configuration.</string>
+    <string name="monitor_terminal_expired">Verification or sign-in expired. Reconnect to continue.</string>
+    <string name="monitor_terminal_cleanup_failed">Could not disable terminal access. Refresh the client list and disable it from the client menu.</string>
+    <string name="monitor_terminal_input">Terminal input</string>
+    <string name="monitor_terminal_send">Send</string>
+    <string name="monitor_terminal_enter">Enter</string>
+    <string name="monitor_terminal_tab">Tab</string>
+    <string name="monitor_terminal_ctrl_c">Ctrl+C</string>
+    <string name="monitor_terminal_up">↑</string>
+    <string name="monitor_terminal_down">↓</string>
+    <string name="monitor_terminal_disable">Disable terminal access</string>
+</resources>

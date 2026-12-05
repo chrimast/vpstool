@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cf_monitor_title">CF-Monitor</string>
+    <string name="cf_monitor_invalid_url">请输入有效的 CF-Monitor HTTPS 地址。</string>
+    <string name="cf_monitor_sign_in">登录</string>
+    <string name="cf_monitor_sign_out">退出登录</string>
+    <string name="cf_monitor_refresh">刷新</string>
+    <string name="cf_monitor_no_nodes">暂无可用节点。</string>
+    <string name="cf_monitor_history">历史记录 · 最近一小时</string>
+    <string name="cf_monitor_sign_in_denied">登录被拒绝。请检查凭据后重试。</string>
+    <string name="cf_monitor_edge_challenge">Cloudflare 拦截了仪表盘请求。请检查站点的 Cloudflare 设置。</string>
+    <string name="cf_monitor_verify_incomplete">验证未完成，请重试。</string>
+    <string name="cf_monitor_access_denied">访问被拒绝，请登录后查看仪表盘。</string>
+    <string name="cf_monitor_load_failed">无法加载 CF-Monitor 数据。请检查网络连接后重试。</string>
+    <string name="cf_monitor_app_password">应用密码</string>
+    <string name="cf_monitor_account">用户名和密码</string>
+    <string name="cf_monitor_username">用户名</string>
+    <string name="cf_monitor_app_password_format">请输入 64 位小写十六进制字符。</string>
+    <string name="cf_monitor_verify_title">Cloudflare 验证</string>
+    <string name="cf_monitor_verify_login">完成验证后登录。</string>
+    <string name="cf_monitor_verify_dashboard">完成验证后查看仪表盘。</string>
+</resources>

@@ -10,6 +10,7 @@ import com.sekusarisu.yanami.data.remote.LoginResult
 import com.sekusarisu.yanami.data.remote.SessionManager
 import com.sekusarisu.yanami.domain.model.AuthType
 import com.sekusarisu.yanami.domain.model.ServerInstance
+import com.sekusarisu.yanami.domain.model.ServerType
 import com.sekusarisu.yanami.domain.repository.Requires2FAException
 import com.sekusarisu.yanami.domain.repository.ServerRepository
 import com.sekusarisu.yanami.domain.repository.SessionExpiredException
@@ -112,6 +113,8 @@ class ServerRepositoryImpl(
     }
 
     override suspend fun login(instance: ServerInstance, twoFaCode: String?): Boolean {
+        require(instance.serverType == ServerType.KOMARI) { "Komari login requires a Komari panel" }
+
         // GUEST 模式：直接设置空 session，无需登录
         if (instance.authType == AuthType.GUEST) {
             sessionManager.setSession(instance.id, instance.baseUrl, "", AuthType.GUEST)
@@ -153,6 +156,8 @@ class ServerRepositoryImpl(
     }
 
     override suspend fun ensureSessionToken(instance: ServerInstance): String {
+        require(instance.serverType == ServerType.KOMARI) { "Komari session requires a Komari panel" }
+
         // GUEST 模式：直接返回空 token
         if (instance.authType == AuthType.GUEST) {
             sessionManager.setSession(instance.id, instance.baseUrl, "", AuthType.GUEST)
@@ -176,6 +181,8 @@ class ServerRepositoryImpl(
     }
 
     override suspend fun restoreSession(instance: ServerInstance): Boolean {
+        if (instance.serverType != ServerType.KOMARI) return false
+
         // GUEST 模式：直接设置空 session
         if (instance.authType == AuthType.GUEST) {
             sessionManager.setSession(instance.id, instance.baseUrl, "", AuthType.GUEST)
@@ -220,6 +227,7 @@ class ServerRepositoryImpl(
 
     override suspend fun updateRequires2fa(id: Long, requires2fa: Boolean) {
         val entity = dao.getById(id) ?: return
+        if (entity.serverType != ServerType.KOMARI.name) return
         dao.update(entity.copy(requires2fa = requires2fa))
     }
 
@@ -230,6 +238,7 @@ class ServerRepositoryImpl(
             requires2fa: Boolean
     ) {
         val entity = dao.getById(id) ?: return
+        if (entity.serverType != ServerType.KOMARI.name) return
         dao.update(
                 entity.copy(
                         encryptedUsername = cryptoManager.encrypt(username),
@@ -242,6 +251,19 @@ class ServerRepositoryImpl(
     // ─── Entity ↔ Domain 转换 ───
 
     private fun ServerInstanceEntity.toDomain(): ServerInstance {
+        if (serverType == ServerType.CF_MONITOR.name) {
+            return ServerInstance(
+                    id = id,
+                    name = name,
+                    baseUrl = baseUrl,
+                    username = "",
+                    password = "",
+                    isActive = isActive,
+                    createdAt = createdAt,
+                    authType = AuthType.GUEST,
+                    serverType = ServerType.CF_MONITOR
+            )
+        }
         return ServerInstance(
                 id = id,
                 name = name,
@@ -287,6 +309,19 @@ class ServerRepositoryImpl(
     }
 
     private fun ServerInstance.toEntity(): ServerInstanceEntity {
+        if (serverType == ServerType.CF_MONITOR) {
+            return ServerInstanceEntity(
+                    id = id,
+                    name = name,
+                    baseUrl = baseUrl,
+                    encryptedUsername = "",
+                    encryptedPassword = "",
+                    isActive = isActive,
+                    createdAt = createdAt,
+                    authType = AuthType.GUEST.name,
+                    serverType = serverType.name
+            )
+        }
         return ServerInstanceEntity(
                 id = if (id == 0L) 0 else id,
                 name = name,

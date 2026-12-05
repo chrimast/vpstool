@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Code
@@ -22,6 +23,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -41,6 +43,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import cafe.adriel.voyager.core.screen.Screen
 import cafe.adriel.voyager.koin.koinScreenModel
@@ -71,6 +74,33 @@ class SshTerminalScreen(private val uuid: String, private val nodeName: String) 
                             Toast.makeText(context, effect.message, Toast.LENGTH_SHORT).show()
                 }
             }
+        }
+
+        if (state.needsTerminalCode) {
+            var code by remember { mutableStateOf("") }
+            AlertDialog(
+                    onDismissRequest = { viewModel.submitTerminalCode(null) },
+                    title = { Text(stringResource(R.string.add_server_2fa_label)) },
+                    text = {
+                        OutlinedTextField(
+                                value = code,
+                                onValueChange = { code = it.filter { c -> c in '0'..'9' }.take(6) },
+                                label = { Text(stringResource(R.string.add_server_2fa_hint)) },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                singleLine = true
+                        )
+                    },
+                    confirmButton = {
+                        TextButton(enabled = code.length == 6, onClick = { viewModel.submitTerminalCode(code) }) {
+                            Text(stringResource(android.R.string.ok))
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { viewModel.submitTerminalCode(null) }) {
+                            Text(stringResource(R.string.action_cancel))
+                        }
+                    }
+            )
         }
 
         var showDisconnectDialog by remember { mutableStateOf(false) }

@@ -3,10 +3,11 @@ package com.sekusarisu.yanami.ui.screen.terminal
 import android.util.Log
 import cafe.adriel.voyager.core.model.screenModelScope
 import com.sekusarisu.yanami.data.local.preferences.UserPreferencesRepository
-import com.sekusarisu.yanami.data.remote.buildKomariWebSocketEndpoint
+import com.sekusarisu.yanami.data.remote.KomariTerminalControl
+import com.sekusarisu.yanami.data.remote.komariTerminalControl
+import com.sekusarisu.yanami.data.remote.buildKomariTerminalEndpoint
 import com.sekusarisu.yanami.data.remote.runKomariWebSocketLifecycle
 import com.sekusarisu.yanami.data.remote.SessionManager
-import com.sekusarisu.yanami.data.remote.KomariAdminClientService
 import com.sekusarisu.yanami.domain.model.TerminalSnippet
 import com.sekusarisu.yanami.domain.model.AuthType
 import com.sekusarisu.yanami.domain.repository.ServerRepository
@@ -17,6 +18,10 @@ import com.termux.terminal.TerminalSessionClient
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.websocket.DefaultClientWebSocketSession
 import io.ktor.websocket.Frame
+import io.ktor.websocket.readText
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
@@ -41,8 +46,7 @@ class SshTerminalViewModel(
         private val serverRepository: ServerRepository,
         private val sessionManager: SessionManager,
         private val httpClient: HttpClient,
-        private val userPreferencesRepository: UserPreferencesRepository,
-        private val adminClientService: KomariAdminClientService
+        private val userPreferencesRepository: UserPreferencesRepository
 ) :
         MviViewModel<SshTerminalContract.State, SshTerminalContract.Event, SshTerminalContract.Effect>(
                 SshTerminalContract.State()
@@ -70,6 +74,11 @@ class SshTerminalViewModel(
     private var lastRows: Int = 24
 
     private var wsJob: Job? = null
+    private var pendingCode: CompletableDeferred<String?>? = null
+
+    fun submitTerminalCode(code: String?) {
+        pendingCode?.complete(code)
+    }
 
     init {
         // 从 DataStore 读取上次保存的字号，恢复用户偏好
@@ -228,30 +237,42 @@ class SshTerminalViewModel(
                     Log.d(TAG, "Preparing terminal WebSocket (authType=$authType)")
 
                     try {
-                        val remoteSession =
-                                adminClientService.createRemoteSession(
-                                        baseUrl = server.baseUrl,
-                                        sessionToken = sessionToken,
-                                        authType = authType,
-                                        uuid = uuid
-                                )
-                        val endpoint =
-                                buildKomariWebSocketEndpoint(
-                                        server.baseUrl,
-                                        "/api/admin/client/remote"
-                                )
+                        val endpoint = buildKomariTerminalEndpoint(server.baseUrl, uuid)
+                        val code = if (authType == AuthType.PASSWORD && server.requires2fa) {
+                            val reply = CompletableDeferred<String?>()
+                            pendingCode = reply
+                            setState { copy(needsTerminalCode = true) }
+                            val submitted = try {
+                                reply.await()
+                            } finally {
+                                pendingCode = null
+                                setState { copy(needsTerminalCode = false) }
+                            }
+                            if (submitted == null) {
+                                sendEffect(SshTerminalContract.Effect.NavigateBack)
+                                return@launch
+                            }
+                            submitted
+                        } else null
                         val wsBlock: suspend DefaultClientWebSocketSession.() -> Unit = {
                             Log.d(TAG, "WebSocket connected")
                             val wsSession = this
-                            wsSession.send(
-                                    Frame.Text(
-                                            buildJsonObject {
-                                                put("type", "auth")
-                                                put("session_id", remoteSession.sessionId)
-                                                put("ticket", remoteSession.browserTicket)
-                                            }.toString()
-                                    )
-                            )
+                            val ready = withTimeoutOrNull(20_000) {
+                                var agentReady = false
+                                for (frame in incoming) {
+                                    if (frame !is Frame.Text) continue
+                                    when (komariTerminalControl(frame.readText())) {
+                                        KomariTerminalControl.READY -> {
+                                            agentReady = true
+                                            break
+                                        }
+                                        KomariTerminalControl.TERMINATE -> break
+                                        else -> Unit
+                                    }
+                                }
+                                agentReady
+                            }
+                            check(ready == true) { "节点终端未就绪，请检查 Agent 是否在线并允许远程终端" }
                             setState { copy(isConnecting = false, isConnected = true) }
 
                             // 建连后立即发送初始 resize（使用 onSizeChanged 已缓存的实际尺寸）
@@ -296,7 +317,13 @@ class SshTerminalViewModel(
                                 for (frame in incoming) {
                                     when (frame) {
                                         is Frame.Binary -> terminalBridge.feedOutput(frame.data)
-                                        else -> {}
+                                        is Frame.Text ->
+                                            when (komariTerminalControl(frame.readText())) {
+                                                KomariTerminalControl.ABORT -> error("节点终端连接已中断")
+                                                KomariTerminalControl.TERMINATE -> break
+                                                else -> Unit
+                                            }
+                                        else -> Unit
                                     }
                                 }
                             } finally {
@@ -307,6 +334,7 @@ class SshTerminalViewModel(
 
                         httpClient.runKomariWebSocketLifecycle(
                                 endpoint = endpoint,
+                                twoFactorCode = code,
                                 sessionToken = sessionToken,
                                 authType = authType,
                                 loggerTag = TAG,
@@ -314,13 +342,15 @@ class SshTerminalViewModel(
                         )
                         // 连接正常关闭
                         sendEffect(SshTerminalContract.Effect.NavigateBack)
+                    } catch (e: CancellationException) {
+                        throw e
                     } catch (e: Exception) {
-                        Log.w(TAG, "WebSocket error: ${e.message}")
+                        Log.w(TAG, "Terminal connection failed (${e.javaClass.simpleName})")
                         if (e.isSessionAuthError()) {
                             setState {
-                                copy(isConnecting = false, isConnected = false, error = "鉴权失败，请重新登录")
+                                copy(isConnecting = false, isConnected = false, error = "终端鉴权失败，请检查登录状态和两步验证码")
                             }
-                            sendEffect(SshTerminalContract.Effect.ShowToast("SSH 连接被拒绝，请重新登录"))
+                            sendEffect(SshTerminalContract.Effect.ShowToast("终端鉴权失败，请检查登录状态和两步验证码"))
                         } else {
                             setState {
                                 copy(

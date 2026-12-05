@@ -1,5 +1,6 @@
 package com.sekusarisu.yanami.ui.screen.server
 
+import com.sekusarisu.yanami.domain.model.ServerInstance
 import com.sekusarisu.yanami.mvi.UiEffect
 import com.sekusarisu.yanami.mvi.UiEvent
 import com.sekusarisu.yanami.mvi.UiState
@@ -28,6 +29,6 @@ object ServerReLoginContract {
 
     sealed interface Effect : UiEffect {
         data class ShowToast(val message: String) : Effect
-        data object NavigateToNodeList : Effect
+        data class OpenPanel(val server: ServerInstance) : Effect
     }
 }

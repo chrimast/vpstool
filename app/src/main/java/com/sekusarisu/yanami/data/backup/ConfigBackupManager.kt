@@ -3,8 +3,10 @@ package com.sekusarisu.yanami.data.backup
 import android.content.Context
 import android.net.Uri
 import com.sekusarisu.yanami.data.local.preferences.UserPreferencesRepository
+import com.sekusarisu.yanami.data.remote.CfMonitorApi
 import com.sekusarisu.yanami.domain.model.AuthType
 import com.sekusarisu.yanami.domain.model.ServerInstance
+import com.sekusarisu.yanami.domain.model.ServerType
 import com.sekusarisu.yanami.domain.model.TerminalSnippet
 import com.sekusarisu.yanami.domain.repository.ServerRepository
 import kotlinx.coroutines.flow.first
@@ -28,6 +30,7 @@ class ConfigBackupManager(
         val snippets = userPreferencesRepository.terminalSnippets.first()
         val backup =
                 ConfigBackup(
+                        version = ConfigBackup.CURRENT_VERSION,
                         servers = servers.map { it.toBackupServer() },
                         snippets = snippets
                 )
@@ -47,7 +50,7 @@ class ConfigBackupManager(
                 } ?: throw IllegalStateException("Unable to open input stream")
 
         val backup = json.decodeFromString<ConfigBackup>(content)
-        require(backup.version == ConfigBackup.CURRENT_VERSION) {
+        require(backup.version in 1..ConfigBackup.CURRENT_VERSION) {
             "Unsupported backup version: ${backup.version}"
         }
 
@@ -62,7 +65,7 @@ class ConfigBackupManager(
         val existingServersByKey = existingServers.associateBy { it.mergeKey() }.toMutableMap()
 
         backup.servers.forEach { backupServer ->
-            val normalizedServer = backupServer.toValidatedServerOrNull()
+            val normalizedServer = backupServer.toValidatedServerOrNull(backup.version)
             if (normalizedServer == null) {
                 skippedServerCount++
                 return@forEach
@@ -158,6 +161,16 @@ class ConfigBackupManager(
     }
 
     private fun ServerInstance.toBackupServer(): BackupServer {
+        if (serverType == ServerType.CF_MONITOR) {
+            return BackupServer(
+                    name = name,
+                    baseUrl = baseUrl.trim().trimEnd('/'),
+                    isActive = isActive,
+                    createdAt = createdAt,
+                    authType = AuthType.GUEST,
+                    serverType = serverType
+            )
+        }
         return BackupServer(
                 name = name,
                 baseUrl = baseUrl.trim().trimEnd('/'),
@@ -168,20 +181,31 @@ class ConfigBackupManager(
                 isActive = isActive,
                 createdAt = createdAt,
                 authType = authType,
-                apiKey = apiKey
+                apiKey = apiKey,
+                serverType = serverType
         )
     }
 
-    private fun BackupServer.toValidatedServerOrNull(): ServerInstance? {
+    private fun BackupServer.toValidatedServerOrNull(version: Int): ServerInstance? {
         val normalizedName = name.trim()
         val normalizedBaseUrl = baseUrl.trim().trimEnd('/')
-        val normalizedUsername = username.trim()
-        val normalizedApiKey = apiKey?.trim()?.ifBlank { null }
+        if (normalizedName.isBlank() || normalizedBaseUrl.isBlank()) return null
 
-        if (normalizedName.isBlank() || normalizedBaseUrl.isBlank()) {
-            return null
+        if (version == ConfigBackup.CF_ONLY_VERSION || serverType == ServerType.CF_MONITOR) {
+            val url = CfMonitorApi.parseBase(normalizedBaseUrl) ?: return null
+            return ServerInstance(
+                    name = normalizedName,
+                    baseUrl = url.toString().trimEnd('/'),
+                    username = "",
+                    password = "",
+                    createdAt = createdAt,
+                    authType = AuthType.GUEST,
+                    serverType = ServerType.CF_MONITOR
+            )
         }
 
+        val normalizedUsername = username.trim()
+        val normalizedApiKey = apiKey?.trim()?.ifBlank { null }
         return when (authType) {
             AuthType.PASSWORD -> {
                 if (normalizedUsername.isBlank() || password.isBlank()) {
@@ -237,13 +261,11 @@ class ConfigBackupManager(
     }
 
     private fun ServerInstance.mergeKey(): String {
-        return buildString {
-            append(baseUrl.trim().trimEnd('/'))
-            append('|')
-            append(authType.name)
-            append('|')
-            append(username.trim())
+        val url = baseUrl.trim().trimEnd('/')
+        if (serverType == ServerType.CF_MONITOR) {
+            return "${serverType.name}|${CfMonitorApi.parseBase(url)?.toString()?.trimEnd('/') ?: url}"
         }
+        return "${serverType.name}|$url|${authType.name}|${username.trim()}"
     }
 
     private fun TerminalSnippet.normalizedOrNull(): TerminalSnippet? {
